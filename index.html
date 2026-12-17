@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VY Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ouro:#8B7A3E;--ouro2:#6f6131;--bege:#F2F1EC;--linha:#E3E1D6;--tinta:#1f1d18;--suave:#6b675c;--fundo:#fff;
+--verm:#b3261e;--verde:#2e6b3a;--azul:#2b4c7e;font-family:Archivo,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-size:16px;line-height:1.5}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--linha);background:#fff;color:var(--tinta);border-radius:8px;padding:9px 14px;min-height:40px}
+button.pri{background:var(--ouro);border-color:var(--ouro);color:#fff;font-weight:600}
+button.pri:hover{background:var(--ouro2)}
+button.min{padding:5px 10px;min-height:32px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cfccbf;border-radius:8px;background:#fff;font-size:16px}
+label{display:block;font-size:14px;color:var(--suave);margin:10px 0 4px}
+a{color:var(--azul)}
+.oculto{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* topo */
+header{background:var(--tinta);color:#fff;border-top:6px solid var(--ouro)}
+.barra{max-width:1240px;margin:auto;padding:12px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.marca{font-weight:800;letter-spacing:.06em;color:#d8c98f;font-size:20px}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{color:#e9e6dc;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+nav a.ativo{background:var(--ouro);color:#fff}
+.quem{font-size:14px;color:#c9c4b4;display:flex;gap:10px;align-items:center}
+.quem button{background:transparent;color:#e9e6dc;border-color:#555}
+@media(max-width:760px){.barra{gap:8px}.quem{margin-left:auto}nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}}
+main{max-width:1240px;margin:auto;padding:22px 18px 60px}
+h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800}
+h1+p{color:var(--suave);margin:0 0 18px}
+.ferr{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.ferr>*{flex:1 1 180px}
+.ferr>button{flex:0 0 auto}
+.msg{padding:12px 14px;border-radius:8px;background:var(--bege);border-left:4px solid var(--ouro);margin-bottom:14px}
+.msg.erro{border-color:var(--verm);background:#fbeceb}
+.vazio{padding:30px;text-align:center;color:var(--suave);background:var(--bege);border-radius:10px}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+#login .lado{background:var(--tinta);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;border-top:8px solid var(--ouro)}
+#login .lado b{font-size:52px;line-height:1.02;color:#d8c98f;letter-spacing:.04em}
+#login .lado p{color:#cfc9b8;max-width:440px}
+#login form{align-self:center;justify-self:center;width:min(380px,90vw);padding:24px}
+#login h2{font-size:28px;margin:0 0 6px}
+@media(max-width:800px){#login{grid-template-columns:1fr}#login .lado{padding:28px}#login .lado b{font-size:36px}}
+</style>
+<section id="login" class="oculto">
+  <div class="lado">
+    <div><b>VY<br>ADVOCACIA</b><p>Gestão de processos, publicações e prazos do escritório.</p></div>
+    <p>Rua Sete de Setembro, 71, sala 1501 · Centro · Rio de Janeiro/RJ</p>
+  </div>
+  <form id="fLogin">
+    <h2>Entrar</h2>
+    <p style="color:var(--suave);margin-top:0">Acesso restrito aos advogados do escritório.</p>
+    <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required>
+    <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required>
+    <div id="lErro" class="msg erro oculto" style="margin-top:12px"></div>
+    <button class="pri" style="width:100%;margin-top:16px">Entrar</button>
+  </form>
+</section>
+
+<div id="app" class="oculto">
+<header><div class="barra">
+  <span class="marca">VY ADVOCACIA</span>
+  <nav id="menu">
+    <a href="#painel">Painel</a><a href="#publicacoes">Publicações</a><a href="#prazos">Prazos</a>
+    <a href="#processos">Processos</a><a href="#clientes">Clientes</a>
+  </nav>
+  <span class="quem"><span id="quem"></span><button id="sair" class="min">Sair</button></span>
+</div></header>
+
+<main>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:24px}
+.card{background:var(--bege);border-radius:12px;padding:18px;border-top:4px solid var(--ouro);text-decoration:none;color:inherit;display:block}
+.card .n{font-size:46px;font-weight:800;line-height:1}
+.card .r{color:var(--suave);font-size:14px;margin-top:6px}
+.card.alerta{border-color:var(--verm)}.card.alerta .n{color:var(--verm)}
+h2.sec{font-size:20px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ouro)}
+</style>
+<section id="v-painel" class="vista">
+  <h1 id="pTitulo">Painel</h1><p id="pSub"></p>
+  <div class="cards" id="pCards"></div>
+  <h2 class="sec">Próximos prazos</h2><div id="pPrazos"></div>
+  <h2 class="sec">Últimas publicações</h2><div id="pPubs"></div>
+</section>
+
+<style>
+.lista{display:grid;gap:10px}
+.item{border:1px solid var(--linha);border-radius:10px;padding:14px 16px;background:#fff}
+.item.nova{border-left:5px solid var(--ouro);background:#fffdf6}
+.topo{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+.tit{font-weight:700}
+.meta{color:var(--suave);font-size:14px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.texto{white-space:pre-wrap;background:var(--bege);border-radius:8px;padding:12px;margin-top:10px;font-size:15px;max-height:420px;overflow:auto}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--linha)}
+.tag.confirmado{background:#dcefdf;color:var(--verde)}
+.tag.estimado{background:#fff1cc;color:#7a5a00}
+.tag.pendente{background:#fbe0de;color:var(--verm)}
+.tag.nova{background:var(--ouro);color:#fff}
+.tag.lida{background:#e6ecf5;color:var(--azul)}
+.tag.tratada{background:#dcefdf;color:var(--verde)}
+.dias{font-weight:800}.dias.urg{color:var(--verm)}
+</style>
+<section id="v-publicacoes" class="vista">
+  <h1>Publicações do DJEN</h1><p>Capturadas automaticamente às 7h10, 10h10, 13h10 e 17h10 para as OABs monitoradas. A intimação oficial e a conferência do prazo continuam com o advogado.</p>
+  <div class="ferr">
+    <div><label for="pubStatus">Situação</label><select id="pubStatus"><option value="nova">Novas</option><option value="lida">Lidas</option><option value="tratada">Tratadas</option><option value="">Todas</option></select></div>
+    <div><label for="pubBusca">Buscar (processo, tribunal, texto)</label><input id="pubBusca" type="search"></div>
+  </div>
+  <div id="pubLista" class="lista"></div>
+</section>
+
+<section id="v-prazos" class="vista">
+  <h1>Prazos</h1><p>Todo prazo nasce <b>pendente</b> ou <b>estimado</b> e só vira <b>confirmado</b> depois da conferência na comunicação oficial.</p>
+  <div class="ferr">
+    <div><label for="przFiltro">Mostrar</label><select id="przFiltro"><option value="abertos">Em aberto</option><option value="conferir">A conferir (pendentes e estimados)</option><option value="concluidos">Concluídos</option><option value="todos">Todos</option></select></div>
+    <button class="pri" id="przNovo">Novo prazo</button>
+  </div>
+  <div id="przLista" class="lista"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--linha);text-align:left;padding:9px 10px;font-size:14px}
+td{padding:9px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
+tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
+.scroll{overflow-x:auto}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--linha)}.stack td{border:0;padding:2px 0 2px 8.5em;position:relative}.stack td::before{content:attr(data-l);position:absolute;left:0;width:8em;color:var(--suave);font-size:13px}.stack td:empty{display:none}}
+</style>
+<section id="v-processos" class="vista">
+  <h1>Processos</h1><p>Cadastre os processos para que as publicações e prazos fiquem ligados a eles automaticamente.</p>
+  <div class="ferr">
+    <div><label for="procBusca">Buscar (número, cliente, parte contrária)</label><input id="procBusca" type="search"></div>
+    <button id="procImportar">Criar a partir das publicações</button>
+    <button class="pri" id="procNovo">Novo processo</button>
+  </div>
+  <div id="procMsg"></div>
+  <div id="procLista"></div>
+</section>
+
+<section id="v-clientes" class="vista">
+  <h1>Clientes</h1><p>Cadastro com palavra de segurança e pasta do Drive.</p>
+  <div class="ferr">
+    <div><label for="cliBusca">Buscar (nome, CPF, telefone)</label><input id="cliBusca" type="search"></div>
+    <button class="pri" id="cliNovo">Novo cliente</button>
+  </div>
+  <div id="cliLista"></div>
+</section>
+</main>
+</div>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,18,12,.55)}
+dialog form{padding:22px}
+dialog h3{margin:0 0 4px;font-size:22px;border-bottom:2px solid var(--ouro);padding-bottom:8px}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.grade .inteira{grid-column:1/-1}
+@media(max-width:560px){.grade{grid-template-columns:1fr}}
+.rodape{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.rodape div{display:flex;gap:10px}
+button.perigo{color:var(--verm);border-color:#e6b8b4}
+.nota{font-size:13px;color:var(--suave);margin-top:6px}
+</style>
+<dialog id="dPrazo"><form method="dialog" id="fPrazo">
+  <h3 id="dPrazoTit">Prazo</h3>
+  <div class="grade">
+    <div class="inteira"><label for="przDesc">Descrição</label><input id="przDesc" required placeholder="Ex.: réplica, contrarrazões, manifestação sobre laudo"></div>
+    <div class="inteira"><label for="przProc">Processo</label><select id="przProc"></select></div>
+    <div><label for="przIni">Início da contagem</label><input id="przIni" type="date"></div>
+    <div><label for="przDias">Dias</label><input id="przDias" type="number" min="1" max="365"></div>
+    <div><label for="przCont">Contagem</label><select id="przCont"><option value="uteis">Dias úteis</option><option value="corridos">Dias corridos</option></select></div>
+    <div><label for="przFim">Data final (vencimento)</label><input id="przFim" type="date" required></div>
+    <div><label for="przClass">Classificação</label><select id="przClass"><option value="pendente">Pendente</option><option value="estimado">Estimado</option><option value="confirmado">Confirmado (conferido na comunicação oficial)</option></select></div>
+    <div><label for="przConc">Situação</label><select id="przConc"><option value="false">Em aberto</option><option value="true">Concluído</option></select></div>
+  </div>
+  <p class="nota">Informe a data final conferida. Feriados locais, suspensões e indisponibilidades devem ser verificados no tribunal antes de marcar como confirmado.</p>
+  <p class="nota" id="przConf"></p>
+  <div class="rodape"><button type="button" class="perigo" id="przExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri" id="przSalvar">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dProc"><form method="dialog" id="fProc">
+  <h3 id="dProcTit">Processo</h3>
+  <div class="grade">
+    <div class="inteira"><label for="procNum">Número (CNJ)</label><input id="procNum" required placeholder="0000000-00.0000.0.00.0000"></div>
+    <div class="inteira"><label for="procCli">Cliente</label><select id="procCli"></select></div>
+    <div class="inteira"><label for="procParte">Parte contrária</label><input id="procParte"></div>
+    <div><label for="procTrib">Tribunal</label><input id="procTrib"></div>
+    <div><label for="procSit">Situação</label><select id="procSit"><option value="ativo">Ativo</option><option value="suspenso">Suspenso</option><option value="arquivado">Arquivado</option></select></div>
+    <div class="inteira"><label for="procOrg">Órgão / vara</label><input id="procOrg"></div>
+    <div class="inteira"><label for="procClasse">Classe</label><input id="procClasse"></div>
+    <div class="inteira"><label for="procObs">Observações</label><textarea id="procObs" rows="3"></textarea></div>
+  </div>
+  <div id="procPubs"></div>
+  <div class="rodape"><button type="button" class="perigo" id="procExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dCli"><form method="dialog" id="fCli">
+  <h3 id="dCliTit">Cliente</h3>
+  <div class="grade">
+    <div class="inteira"><label for="cliNome">Nome completo</label><input id="cliNome" required></div>
+    <div><label for="cliCpf">CPF</label><input id="cliCpf"></div>
+    <div><label for="cliTel">Telefone / WhatsApp</label><input id="cliTel"></div>
+    <div><label for="cliChave">Palavra de segurança</label><input id="cliChave" placeholder="uma única palavra"></div>
+    <div><label for="cliPasta">Pasta no Drive (link)</label><input id="cliPasta" type="url"></div>
+    <div class="inteira"><label for="cliObs">Observações</label><textarea id="cliObs" rows="3"></textarea></div>
+  </div>
+  <div class="rodape"><button type="button" class="perigo" id="cliExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
+<div id="aviso" class="msg oculto" style="position:fixed;right:16px;bottom:16px;z-index:9;max-width:360px;box-shadow:0 6px 24px rgba(0,0,0,.18)"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+// ===== Configuração (a chave publishable é pública por natureza; os dados ficam protegidos pelo login + RLS) =====
+const SUPABASE_URL = 'https://zzhvhnbfsptedumzqbpg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_C83DgteYM4xx2qHniY2GdQ_u4F9F6G2';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const paraData = s => { if (!s) return null; const [a, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(a, m - 1, d); };
+const fmt = s => { const d = paraData(s); return d ? d.toLocaleDateString('pt-BR') : '—'; };
+const faltam = s => { const d = paraData(s); return d ? Math.round((d - hoje()) / 864e5) : null; };
+const mascara = n => { const x = String(n || '').replace(/\D/g, ''); return x.length === 20 ? `${x.slice(0,7)}-${x.slice(7,9)}.${x.slice(9,13)}.${x.slice(13,14)}.${x.slice(14,16)}.${x.slice(16)}` : (n || ''); };
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+let dados = { pubs: [], prazos: [], procs: [], clis: [] };
+let editando = { prazo: null, proc: null, cli: null };
+
+function aviso(t, erro) {
+  const a = $('aviso'); a.textContent = t; a.classList.toggle('erro', !!erro); a.classList.remove('oculto');
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('oculto'), erro ? 7000 : 3500);
+}
+function falhou(e) { console.error(e); aviso('Erro: ' + (e?.message || e), true); }
+
+// ===== Login =====
+async function iniciar() {
+  if (SUPABASE_KEY.startsWith('COLE_AQUI')) {
+    document.body.innerHTML = '<main><div class="msg erro">Falta configurar a chave publishable do Supabase no arquivo index.html (linha SUPABASE_KEY).</div></main>';
+    return;
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) entrar(session); else mostrarLogin();
+}
+function mostrarLogin() { $('app').classList.add('oculto'); $('login').classList.remove('oculto'); }
+async function entrar(session) {
+  const { data: adv, error } = await sb.from('advogados').select('id,nome').eq('user_id', session.user.id).maybeSingle();
+  if (error || !adv) {
+    await sb.auth.signOut(); mostrarLogin();
+    $('lErro').textContent = 'Login sem acesso ao escritório. Peça a liberação ao administrador.'; $('lErro').classList.remove('oculto');
+    return;
+  }
+  $('quem').textContent = adv.nome;
+  $('login').classList.add('oculto'); $('app').classList.remove('oculto');
+  await carregarTudo(); rota();
+}
+$('fLogin').addEventListener('submit', async e => {
+  e.preventDefault(); $('lErro').classList.add('oculto');
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lSenha').value });
+  if (error) { $('lErro').textContent = 'E-mail ou senha inválidos.'; $('lErro').classList.remove('oculto'); return; }
+  $('lSenha').value = ''; entrar(data.session);
+});
+$('sair').addEventListener('click', async () => { await sb.auth.signOut(); location.hash = ''; mostrarLogin(); });
+
+// ===== Dados =====
+async function carregarTudo() {
+  try {
+    const [p, z, r, c] = await Promise.all([
+      sb.from('publicacoes').select('id,data_disponibilizacao,tribunal,orgao,tipo_comunicacao,tipo_documento,classe,numero_processo,numero_mascara,texto,link,oab_origem,processo_id,status').order('data_disponibilizacao', { ascending: false }).order('capturada_em', { ascending: false }).limit(1000),
+      sb.from('prazos').select('*').order('data_fim', { ascending: true, nullsFirst: false }),
+      sb.from('processos').select('*').order('criado_em', { ascending: false }),
+      sb.from('clientes').select('*').order('nome'),
+    ]);
+    for (const x of [p, z, r, c]) if (x.error) throw x.error;
+    dados = { pubs: p.data, prazos: z.data, procs: r.data, clis: c.data };
+  } catch (e) { falhou(e); }
+}
+const procPorId = id => dados.procs.find(p => p.id === id);
+const cliPorId = id => dados.clis.find(c => c.id === id);
+const rotuloProc = p => p ? `${mascara(p.numero_mascara || p.numero_cnj)}${p.cliente_id && cliPorId(p.cliente_id) ? ' · ' + cliPorId(p.cliente_id).nome : ''}` : '';
+
+// ===== Rotas =====
+const vistas = ['painel', 'publicacoes', 'prazos', 'processos', 'clientes'];
+function rota() {
+  const v = vistas.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'painel';
+  document.querySelectorAll('.vista').forEach(s => s.classList.toggle('oculto', s.id !== 'v-' + v));
+  document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + v));
+  ({ painel: rPainel, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, clientes: rClis })[v]();
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', () => { if (!$('app').classList.contains('oculto')) rota(); });
+
+// ===== Painel =====
+function linhaPrazo(z) {
+  const f = faltam(z.data_fim), p = procPorId(z.processo_id);
+  const txt = f === null ? '' : f < 0 ? `vencido há ${-f} dia(s)` : f === 0 ? 'vence hoje' : `em ${f} dia(s)`;
+  return `<div class="item" data-prazo="${esc(z.id)}" style="cursor:pointer"><div class="topo">
+    <span class="tit">${esc(z.descricao)}</span><span class="tag ${esc(z.classificacao)}">${esc(z.classificacao)}</span></div>
+    <div class="meta">${esc(fmt(z.data_fim))} · <span class="dias ${f !== null && f <= 2 ? 'urg' : ''}">${esc(txt)}</span>${z.concluido ? ' · concluído' : ''}${p ? ' · ' + esc(rotuloProc(p)) : ''}</div></div>`;
+}
+function rPainel() {
+  const abertos = dados.prazos.filter(z => !z.concluido);
+  const semana = abertos.filter(z => { const f = faltam(z.data_fim); return f !== null && f <= 7; });
+  const conferir = abertos.filter(z => z.classificacao !== 'confirmado');
+  const novas = dados.pubs.filter(p => p.status === 'nova');
+  const ult = dados.pubs[0];
+  $('pSub').textContent = `Hoje, ${hoje().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+  $('pCards').innerHTML = [
+    ['#publicacoes', novas.length, 'publicações novas para ler', novas.length > 0],
+    ['#prazos', semana.length, 'prazos vencendo em até 7 dias', semana.length > 0],
+    ['#prazos', conferir.length, 'prazos a conferir (pendentes ou estimados)', conferir.length > 0],
+    ['#processos', dados.procs.length, 'processos cadastrados', false],
+  ].map(([h, n, r, a]) => `<a class="card ${a ? 'alerta' : ''}" href="${h}"><div class="n">${n}</div><div class="r">${esc(r)}</div></a>`).join('')
+    + `<div class="card"><div class="n" style="font-size:22px;padding-top:12px">${ult ? esc(fmt(ult.data_disponibilizacao)) : '—'}</div><div class="r">data da publicação mais recente capturada</div></div>`;
+  $('pPrazos').innerHTML = abertos.slice(0, 8).map(linhaPrazo).join('') || '<div class="vazio">Nenhum prazo em aberto.</div>';
+  $('pPubs').innerHTML = dados.pubs.slice(0, 6).map(cartaoPub).join('') || '<div class="vazio">Nenhuma publicação ainda.</div>';
+}
+
+// ===== Publicações =====
+function cartaoPub(p) {
+  const proc = procPorId(p.processo_id);
+  return `<article class="item ${p.status === 'nova' ? 'nova' : ''}" data-pub="${esc(p.id)}">
+    <div class="topo"><span class="tit">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}</span>
+      <span><span class="tag ${esc(p.status)}">${esc(p.status)}</span></span></div>
+    <div class="meta">${esc(fmt(p.data_disponibilizacao))} · ${esc(p.tribunal || '')} · ${esc(p.tipo_comunicacao || '')}${p.orgao ? ' · ' + esc(p.orgao) : ''}</div>
+    <div class="meta">${proc ? 'Processo: ' + esc(rotuloProc(proc)) : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
+    <div class="texto oculto"></div>
+    <div class="acoes">
+      <button class="min" data-a="ler">Ler texto</button>
+      ${p.status !== 'lida' ? '<button class="min" data-a="lida">Marcar como lida</button>' : ''}
+      ${p.status !== 'tratada' ? '<button class="min" data-a="tratada">Marcar como tratada</button>' : ''}
+      ${p.status !== 'nova' ? '<button class="min" data-a="nova">Voltar para nova</button>' : ''}
+      <button class="min" data-a="prazo">Criar prazo</button>
+      ${!proc && p.numero_processo ? '<button class="min" data-a="cadproc">Cadastrar processo</button>' : ''}
+      ${p.link ? `<a class="min" href="${esc(p.link)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px">Abrir documento</a>` : ''}
+    </div></article>`;
+}
+function rPubs() {
+  const st = $('pubStatus').value, q = $('pubBusca').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const l = dados.pubs.filter(p => (!st || p.status === st) && (!q ||
+    [p.tribunal, p.orgao, p.tipo_comunicacao, p.texto, p.numero_mascara].join(' ').toLowerCase().includes(q) ||
+    (qd.length >= 4 && (p.numero_processo || '').includes(qd))));
+  $('pubLista').innerHTML = l.slice(0, 200).map(cartaoPub).join('') +
+    (l.length > 200 ? `<div class="vazio">Mostrando 200 de ${l.length}. Use a busca para filtrar.</div>` : '') ||
+    '<div class="vazio">Nenhuma publicação nesta situação.</div>';
+}
+$('pubStatus').addEventListener('change', rPubs);
+$('pubBusca').addEventListener('input', rPubs);
+
+async function mudarStatus(id, status) {
+  const { error } = await sb.from('publicacoes').update({ status }).eq('id', id);
+  if (error) return falhou(error);
+  dados.pubs.find(p => p.id === id).status = status; rota();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); const art = e.target.closest('[data-pub]');
+  if (b && art) {
+    const p = dados.pubs.find(x => x.id === art.dataset.pub); const a = b.dataset.a;
+    if (a === 'ler') {
+      const t = art.querySelector('.texto'); t.textContent = p.texto || '(sem texto)';
+      t.classList.toggle('oculto'); b.textContent = t.classList.contains('oculto') ? 'Ler texto' : 'Fechar texto';
+      if (p.status === 'nova' && !t.classList.contains('oculto')) { const { error } = await sb.from('publicacoes').update({ status: 'lida' }).eq('id', p.id); if (!error) p.status = 'lida'; }
+    } else if (['lida', 'tratada', 'nova'].includes(a)) mudarStatus(p.id, a);
+    else if (a === 'prazo') abrirPrazo(null, { processo_id: p.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao });
+    else if (a === 'cadproc') abrirProc(null, { numero_cnj: p.numero_processo, numero_mascara: p.numero_mascara, tribunal: p.tribunal, orgao: p.orgao, classe: p.classe });
+    return;
+  }
+  const pz = e.target.closest('[data-prazo]'); if (pz) return abrirPrazo(dados.prazos.find(z => z.id === pz.dataset.prazo));
+  const pr = e.target.closest('[data-proc]'); if (pr) return abrirProc(procPorId(pr.dataset.proc));
+  const cl = e.target.closest('[data-cli]'); if (cl) return abrirCli(cliPorId(cl.dataset.cli));
+});
+
+// ===== Prazos =====
+function rPrazos() {
+  const f = $('przFiltro').value;
+  const l = dados.prazos.filter(z => f === 'todos' || (f === 'concluidos' ? z.concluido : !z.concluido && (f !== 'conferir' || z.classificacao !== 'confirmado')));
+  $('przLista').innerHTML = l.map(linhaPrazo).join('') || '<div class="vazio">Nenhum prazo aqui.</div>';
+}
+$('przFiltro').addEventListener('change', rPrazos);
+$('przNovo').addEventListener('click', () => abrirPrazo(null));
+function opcoesProc(sel) {
+  return '<option value="">— sem processo —</option>' + dados.procs.map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(rotuloProc(p))}</option>`).join('');
+}
+function abrirPrazo(z, base = {}) {
+  editando.prazo = z ? z.id : null; editando.prazoBase = base;
+  const v = z || base;
+  $('dPrazoTit').textContent = z ? 'Editar prazo' : 'Novo prazo';
+  $('przDesc').value = v.descricao || ''; $('przProc').innerHTML = opcoesProc(v.processo_id);
+  $('przIni').value = v.data_inicio || ''; $('przDias').value = v.dias || ''; $('przCont').value = v.contagem || 'uteis';
+  $('przFim').value = v.data_fim || ''; $('przClass').value = v.classificacao || 'pendente'; $('przConc').value = String(!!v.concluido);
+  $('przConf').textContent = z && z.conferido_em ? `Conferido em ${new Date(z.conferido_em).toLocaleString('pt-BR')}.` : '';
+  $('przExcluir').classList.toggle('oculto', !z);
+  $('dPrazo').showModal();
+}
+$('fPrazo').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  const reg = {
+    descricao: $('przDesc').value.trim(), processo_id: $('przProc').value || null,
+    data_inicio: $('przIni').value || null, dias: $('przDias').value ? Number($('przDias').value) : null,
+    contagem: $('przCont').value, data_fim: $('przFim').value || null,
+    classificacao: $('przClass').value, concluido: $('przConc').value === 'true',
+  };
+  if (!editando.prazo && editando.prazoBase?.publicacao_id) reg.publicacao_id = editando.prazoBase.publicacao_id;
+  const q = editando.prazo ? sb.from('prazos').update(reg).eq('id', editando.prazo) : sb.from('prazos').insert(reg);
+  const { error } = await q; if (error) return falhou(error);
+  $('dPrazo').close(); aviso('Prazo salvo.'); await carregarTudo(); rota();
+});
+$('przExcluir').addEventListener('click', async () => {
+  if ($('przExcluir').dataset.ok !== '1') { $('przExcluir').dataset.ok = '1'; $('przExcluir').textContent = 'Clique de novo para excluir'; return; }
+  $('przExcluir').dataset.ok = ''; $('przExcluir').textContent = 'Excluir';
+  const { error } = await sb.from('prazos').delete().eq('id', editando.prazo); if (error) return falhou(error);
+  $('dPrazo').close(); aviso('Prazo excluído.'); await carregarTudo(); rota();
+});
+
+// ===== Processos =====
+function rProcs() {
+  const q = $('procBusca').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const l = dados.procs.filter(p => !q || [p.parte_contraria, p.tribunal, p.orgao, cliPorId(p.cliente_id)?.nome].join(' ').toLowerCase().includes(q) || (qd.length >= 4 && p.numero_cnj.includes(qd)));
+  const qtd = id => dados.pubs.filter(x => x.processo_id === id).length;
+  $('procLista').innerHTML = l.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Número</th><th>Cliente</th><th>Parte contrária</th><th>Tribunal / órgão</th><th>Situação</th><th>Publicações</th></tr></thead><tbody>` +
+    l.map(p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(mascara(p.numero_mascara || p.numero_cnj))}</b></td><td data-l="Cliente">${esc(cliPorId(p.cliente_id)?.nome || '')}</td><td data-l="Parte contrária">${esc(p.parte_contraria || '')}</td><td data-l="Tribunal">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Publicações">${qtd(p.id)}</td></tr>`).join('') +
+    '</tbody></table></div>' : '<div class="vazio">Nenhum processo. Use “Criar a partir das publicações” para cadastrar de uma vez os que já aparecem no DJEN.</div>';
+}
+$('procBusca').addEventListener('input', rProcs);
+$('procNovo').addEventListener('click', () => abrirProc(null));
+$('procImportar').addEventListener('click', async () => {
+  const { data, error } = await sb.rpc('criar_processos_das_publicacoes'); if (error) return falhou(error);
+  await carregarTudo(); rota(); aviso(`${data} processo(s) criado(s) a partir das publicações.`);
+});
+function opcoesCli(sel) {
+  return '<option value="">— sem cliente —</option>' + dados.clis.map(c => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+}
+function abrirProc(p, base = {}) {
+  editando.proc = p ? p.id : null; const v = p || base;
+  $('dProcTit').textContent = p ? 'Editar processo' : 'Novo processo';
+  $('procNum').value = mascara(v.numero_mascara || v.numero_cnj || ''); $('procCli').innerHTML = opcoesCli(v.cliente_id);
+  $('procParte').value = v.parte_contraria || ''; $('procTrib').value = v.tribunal || ''; $('procSit').value = v.situacao || 'ativo';
+  $('procOrg').value = v.orgao || ''; $('procClasse').value = v.classe || ''; $('procObs').value = v.observacoes || '';
+  const pubs = p ? dados.pubs.filter(x => x.processo_id === p.id) : [];
+  $('procPubs').innerHTML = pubs.length ? `<label>Publicações deste processo (${pubs.length})</label>` + pubs.slice(0, 10).map(x => `<div class="meta">• ${esc(fmt(x.data_disponibilizacao))} — ${esc(x.tipo_comunicacao || '')} (${esc(x.status)})</div>`).join('') : '';
+  $('procExcluir').classList.toggle('oculto', !p);
+  $('dProc').showModal();
+}
+$('fProc').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  const num = $('procNum').value.replace(/\D/g, '');
+  if (num.length !== 20) return aviso('O número CNJ deve ter 20 dígitos.', true);
+  const reg = { numero_cnj: num, numero_mascara: mascara(num), cliente_id: $('procCli').value || null, parte_contraria: $('procParte').value.trim() || null,
+    tribunal: $('procTrib').value.trim() || null, situacao: $('procSit').value, orgao: $('procOrg').value.trim() || null,
+    classe: $('procClasse').value.trim() || null, observacoes: $('procObs').value.trim() || null };
+  const q = editando.proc ? sb.from('processos').update(reg).eq('id', editando.proc) : sb.from('processos').insert(reg);
+  const { error } = await q; if (error) return falhou(error.code === '23505' ? 'Esse processo já está cadastrado.' : error);
+  $('dProc').close(); aviso('Processo salvo.'); await carregarTudo(); rota();
+});
+$('procExcluir').addEventListener('click', async () => {
+  const b = $('procExcluir');
+  if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Clique de novo para excluir (prazos dele também saem)'; return; }
+  b.dataset.ok = ''; b.textContent = 'Excluir';
+  const { error } = await sb.from('processos').delete().eq('id', editando.proc); if (error) return falhou(error);
+  $('dProc').close(); aviso('Processo excluído.'); await carregarTudo(); rota();
+});
+
+// ===== Clientes =====
+function rClis() {
+  const q = $('cliBusca').value.trim().toLowerCase();
+  const l = dados.clis.filter(c => !q || [c.nome, c.cpf, c.telefone].join(' ').toLowerCase().includes(q));
+  const nproc = id => dados.procs.filter(p => p.cliente_id === id).length;
+  $('cliLista').innerHTML = l.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Processos</th><th>Pasta</th></tr></thead><tbody>` +
+    l.map(c => `<tr class="clic" data-cli="${esc(c.id)}"><td data-l="Nome"><b>${esc(c.nome)}</b></td><td data-l="CPF">${esc(c.cpf || '')}</td><td data-l="Telefone">${esc(c.telefone || '')}</td><td data-l="Processos">${nproc(c.id)}</td><td data-l="Pasta">${c.pasta_drive ? `<a href="${esc(c.pasta_drive)}" target="_blank" rel="noopener">abrir</a>` : ''}</td></tr>`).join('') +
+    '</tbody></table></div>' : '<div class="vazio">Nenhum cliente cadastrado.</div>';
+}
+$('cliBusca').addEventListener('input', rClis);
+$('cliNovo').addEventListener('click', () => abrirCli(null));
+function abrirCli(c) {
+  editando.cli = c ? c.id : null; const v = c || {};
+  $('dCliTit').textContent = c ? 'Editar cliente' : 'Novo cliente';
+  $('cliNome').value = v.nome || ''; $('cliCpf').value = v.cpf || ''; $('cliTel').value = v.telefone || '';
+  $('cliChave').value = v.palavra_chave || ''; $('cliPasta').value = v.pasta_drive || ''; $('cliObs').value = v.observacoes || '';
+  $('cliExcluir').classList.toggle('oculto', !c);
+  $('dCli').showModal();
+}
+$('fCli').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  const chave = $('cliChave').value.trim();
+  if (/\s/.test(chave)) return aviso('A palavra de segurança deve ser uma única palavra.', true);
+  const reg = { nome: $('cliNome').value.trim(), cpf: $('cliCpf').value.trim() || null, telefone: $('cliTel').value.trim() || null,
+    palavra_chave: chave || null, pasta_drive: $('cliPasta').value.trim() || null, observacoes: $('cliObs').value.trim() || null };
+  const q = editando.cli ? sb.from('clientes').update(reg).eq('id', editando.cli) : sb.from('clientes').insert(reg);
+  const { error } = await q; if (error) return falhou(error);
+  $('dCli').close(); aviso('Cliente salvo.'); await carregarTudo(); rota();
+});
+$('cliExcluir').addEventListener('click', async () => {
+  const b = $('cliExcluir');
+  if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Clique de novo para excluir'; return; }
+  b.dataset.ok = ''; b.textContent = 'Excluir';
+  const { error } = await sb.from('clientes').delete().eq('id', editando.cli); if (error) return falhou(error);
+  $('dCli').close(); aviso('Cliente excluído.'); await carregarTudo(); rota();
+});
+for (const d of ['dPrazo', 'dProc', 'dCli']) $(d).addEventListener('close', () => document.querySelectorAll('.perigo').forEach(b => { b.dataset.ok = ''; b.textContent = 'Excluir'; }));
+
+iniciar().catch(falhou);
+}
+</script>
+</body>
+</html>
