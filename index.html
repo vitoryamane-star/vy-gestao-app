@@ -187,7 +187,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 12)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 13)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -394,7 +394,10 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 </div>
 
 <style>
-dialog{border:0;border-radius:14px;padding:0;width:min(680px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog{border:0;border-radius:14px;padding:0;width:min(680px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3);resize:both;overflow:auto;min-width:min(380px,94vw);min-height:220px;max-width:98vw;max-height:96vh}
+dialog.grande{width:96vw;height:94vh}
+textarea{resize:vertical;min-height:70px}
+.cp{flex:0 0 auto;padding:0 10px}
 dialog::backdrop{background:rgba(20,18,12,.55)}
 dialog form{padding:22px}
 dialog h3{margin:0 0 4px;font-size:22px;border-bottom:2px solid var(--ouro);padding-bottom:8px}
@@ -817,7 +820,7 @@ function linksClientesPub(proc) {
 function cartaoPub(p) {
   const proc = procPorId(p.processo_id);
   return `<article class="item ${p.status === 'nova' ? 'nova' : ''}" data-pub="${esc(p.id)}">
-    <div class="topo"><span class="tit">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}</span>
+    <div class="topo"><span class="tit">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}${p.numero_processo ? ` <span data-copianum="${esc(mascara(p.numero_mascara || p.numero_processo))}" title="Copiar o número" style="cursor:pointer">📋</span>` : ''}</span>
       <span class="tag ${esc(p.status)}">${esc(p.status)}</span></div>
     <div class="meta">${esc(fmt(p.data_disponibilizacao))} · ${esc(p.tribunal || '')} · ${esc(p.tipo_comunicacao || '')}${p.orgao ? ' · ' + esc(p.orgao) : ''}</div>
     <div class="meta">${proc ? `<a href="#processo-${esc(proc.id)}">Processo: ${esc(rotuloProc(proc))}</a>` : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
@@ -1036,7 +1039,7 @@ function chips(ids) { return ids.map(i => dados.ets.find(e => e.id === i)).filte
 function tabelaProcs(l, agrupar = true) {
   if (!l.length) return '';
   const qtd = id => dados.pubs.filter(x => x.processo_id === id).length;
-  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Partes">${p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} <span class="meta">x</span> ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Últ. mov.">${celParado(p)}</td></tr>`;
+  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b> <span class="cp" data-copianum="${esc(numProc(p))}" title="Copiar o número" style="cursor:pointer">📋</span>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Partes">${p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} <span class="meta">x</span> ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Últ. mov.">${celParado(p)}</td></tr>`;
   const cab = '<thead><tr><th>Número / título</th><th>Partes</th><th>Tribunal / órgão</th><th>Área</th><th>Etiquetas</th><th>Situação</th><th>Últ. movimentação</th></tr></thead>';
   if (!agrupar) return `<div class="scroll"><table class="stack">${cab}<tbody>${l.map(linha).join('')}</tbody></table></div>`;
   const grupos = new Map();
@@ -1602,7 +1605,7 @@ function montarForm(cont, campos, pref, v) {
     if (t === 'sel') ctrl = `<select id="${id}">${x.map(([a, b]) => `<option value="${esc(a)}">${esc(b)}</option>`).join('')}</select>`;
     else if (t === 'cat') ctrl = `<select id="${id}"></select>`;
     else if (t === 'cli') ctrl = `<select id="${id}">${opcoesCli(v.cliente_id)}</select>`;
-    else if (t === 'proc') ctrl = `<select id="${id}">${opcoesProc(v.processo_id)}</select>`;
+    else if (t === 'proc') ctrl = `<div style="display:flex;gap:6px"><select id="${id}">${opcoesProc(v.processo_id)}</select><button type="button" class="min cp" data-copiaproc="${id}" title="Copiar o número do processo">📋</button></div>`;
     else if (t === 'textarea') ctrl = `<textarea id="${id}" rows="3"></textarea>`;
     else if (t === 'senha') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" type="password" autocomplete="new-password" spellcheck="false"><button type="button" class="min" data-olho="${id}" title="Mostrar ou esconder">👁</button><button type="button" class="min" data-copiasenha="${id}" title="Copiar">Copiar</button></div>`;
     else if (t === 'money') ctrl = `<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal">`;
@@ -2048,7 +2051,7 @@ async function rProcesso() {
   const c = cliPorId(p.cliente_id), d = diasParado(p);
   const it = (r, v) => v ? `<div><b>${esc(r)}</b>${v}</div>` : '';
   $('pcCab').innerHTML = `<div class="cab-proc"><div class="topo" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div><h1 style="margin:0">${esc(numProc(p))}</h1>${p.titulo ? `<div>${esc(p.titulo)}</div>` : ''}</div>
+    <div><h1 style="margin:0">${esc(numProc(p))} <button type="button" class="min cp" data-copianum="${esc(numProc(p))}" title="Copiar o número" style="font-size:16px;vertical-align:middle">📋 Copiar</button></h1>${p.titulo ? `<div>${esc(p.titulo)}</div>` : ''}</div>
     <div class="acoes" style="margin:0"><button class="pri" id="pcEditar">Editar dados</button>${p.link_tramitacao ? `<a class="min" style="font-size:14px" href="${esc(p.link_tramitacao)}" target="_blank" rel="noopener">Abrir no Tramitação</a>` : ''}</div></div>
     <div class="dd">${it('Cliente', c ? `<a href="#cliente-${esc(c.id)}">${esc(c.nome)}</a>` : '—')}${it('Partes', esc([p.polo_ativo, p.polo_passivo].filter(Boolean).join(' x ')))}
     ${it('Tribunal / vara', esc([p.tribunal, p.orgao].filter(Boolean).join(' · ')))}${it('Classe / assunto', esc([p.classe, p.assunto].filter(Boolean).join(' · ')))}
@@ -2318,6 +2321,20 @@ async function importarCarteira(J, msg) {
   return `Pronto. Clientes: ${cont.cn} novos, ${cont.cu} completados. Partes: ${cont.pn} novas. Processos: ${cont.prn} novos, ${cont.pru} completados. Vínculos de partes: ${cont.lig}. Os andamentos de cada processo ativo vão chegando do CNJ ao longo do dia.`;
 }
 
+function copiar(t, msg) { navigator.clipboard.writeText(t).then(() => aviso(msg || 'Copiado.'), () => prompt('Copie (Ctrl + C):', t)); }
+document.addEventListener('click', e => {
+  const cp = e.target.closest('[data-copiaproc]');
+  if (cp) { const p = procPorId($(cp.dataset.copiaproc).value); if (!p) return aviso('Nenhum processo escolhido.', true); return copiar(numProc(p), 'Número copiado: ' + numProc(p)); }
+  const cn = e.target.closest('[data-copianum]'); if (cn) { e.preventDefault(); e.stopPropagation(); return copiar(cn.dataset.copianum, 'Número copiado: ' + cn.dataset.copianum); }
+  const tc = e.target.closest('[data-telacheia]'); if (tc) { const d = tc.closest('dialog'); d.classList.toggle('grande'); d.style.width = d.style.height = ''; tc.textContent = d.classList.contains('grande') ? '🗗' : '⛶'; }
+}, true);
+// todo quadro (diálogo) ganha botão de tela cheia; caixas de texto crescem para mostrar o conteúdo inteiro
+function ajustarTextareas(raiz) { raiz.querySelectorAll('textarea').forEach(t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 4, innerHeight * 0.6) + 'px'; }); }
+document.querySelectorAll('dialog').forEach(d => {
+  if (!d.querySelector('[data-telacheia]')) d.insertAdjacentHTML('afterbegin', '<button type="button" class="min" data-telacheia title="Aumentar/diminuir o quadro (também dá para puxar pelo canto inferior direito)" style="float:right;position:sticky;top:8px;margin:10px 10px 0 0;font-size:16px;z-index:2">⛶</button>');
+  new MutationObserver(() => { if (d.open) setTimeout(() => ajustarTextareas(d), 30); else { d.classList.remove('grande'); d.style.width = d.style.height = ''; } }).observe(d, { attributes: true, attributeFilter: ['open'] });
+});
+document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA' && e.target.closest('dialog')) ajustarTextareas(e.target.parentElement); });
 document.addEventListener('click', async e => {
   const o = e.target.closest('[data-olho]'); if (o) { const i = $(o.dataset.olho); i.type = i.type === 'password' ? 'text' : 'password'; return; }
   const c = e.target.closest('[data-copiasenha]'); if (c) { const v = $(c.dataset.copiasenha).value; if (!v) return; try { await navigator.clipboard.writeText(v); aviso('Senha copiada.'); } catch { aviso('Não foi possível copiar.', true); } }
