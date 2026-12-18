@@ -187,7 +187,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 11)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 12)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -404,6 +404,20 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rodape div{display:flex;gap:10px}
 .nota{font-size:13px;color:var(--suave);margin-top:6px}
 </style>
+<dialog id="dGerarDocs"><form method="dialog">
+  <h3 id="gdTitulo">Documentos</h3>
+  <p class="nota" id="gdFaltas" style="color:var(--verm)"></p>
+  <label>Documentos</label>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><label style="font-weight:400"><input type="checkbox" id="gdProc" checked style="width:auto"> Procuração</label><label style="font-weight:400"><input type="checkbox" id="gdDecl" checked style="width:auto"> Declaração de hipossuficiência</label><label style="font-weight:400"><input type="checkbox" id="gdContrato" checked style="width:auto"> Contrato de honorários</label></div>
+  <label>Advogados (obrigatório escolher)</label>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><label style="font-weight:400"><input type="radio" name="gdAdv" value="vitor" style="width:auto"> Só Dr. Vítor</label><label style="font-weight:400"><input type="radio" name="gdAdv" value="juliana" style="width:auto"> Dr. Vítor e Dra. Juliana</label></div>
+  <label for="gdObjeto">Objeto do contrato (o que será feito)</label><textarea id="gdObjeto" rows="2" placeholder="Ex.: ajuizar ação revisional contra o Banco X referente ao contrato nº ..."></textarea>
+  <div class="grade"><div><label for="gdIniciais">Honorários iniciais</label><input id="gdIniciais" placeholder="Ex.: 10 parcelas de R$ 200,00"></div><div><label for="gdExito">Êxito (%)</label><input id="gdExito" type="number" min="0" max="100" step="1"></div></div>
+  <label for="gdPagamento">Forma de pagamento (opcional)</label><input id="gdPagamento" placeholder="Ex.: Pix, todo dia 10, a partir de 10/01/2027">
+  <p class="nota">Saem arquivos do Word (.doc), no padrão do escritório, com a qualificação da ficha do cliente. Se o cliente ainda não tiver palavra de segurança, o sistema cria uma (uma única palavra) e grava na ficha. Revise antes de mandar para assinatura.</p>
+  <p class="nota">Para assinar: abra o arquivo no Word, salve como PDF (Arquivo → Salvar como → PDF) e envie pelo <a href="https://oab.portaldeassinaturas.com.br/" target="_blank" rel="noopener">Portal de Assinaturas OAB</a>, colocando o cliente como signatário.</p>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri" id="gdIr" type="button">Gerar documentos</button></div></div>
+</form></dialog>
 <dialog id="dImpCart"><form method="dialog" id="fImpCart">
   <h3>Importar carteira do Tramitação Inteligente</h3>
   <p>Escolha o arquivo <b>carteira_tramitacao.json</b> que o Claude gerou. Pode importar de novo quando quiser: o sistema reconhece quem já existe (pelo CPF/CNPJ, pelo número do processo e pelo código do Tramitação), só completa campos vazios e não duplica nada.</p>
@@ -593,7 +607,7 @@ const CAMPOS_CLIENTE = [
   ]],
   ['Escritório', [
     ['origem', 'Como chegou ao escritório', 'select'], ['parceria', 'Parceria (ex.: Dra. Juliana)', 'text'], ['responsavel_id', 'Advogado responsável', 'adv'],
-    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'text'], ['senha_meu_inss', 'Senha do Meu INSS / gov.br', 'senha'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'], ['pasta_local', 'Pasta no computador (um caminho por linha) — abra a pasta no Windows, clique na barra de endereço, Ctrl + C e cole aqui', 'textarea', 'inteira'],
+    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'palavra'], ['senha_meu_inss', 'Senha do Meu INSS / gov.br', 'senha'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'], ['pasta_local', 'Pasta no computador (um caminho por linha) — abra a pasta no Windows, clique na barra de endereço, Ctrl + C e cole aqui', 'textarea', 'inteira'],
     ['observacoes', 'Observações', 'textarea', 'inteira'],
   ]],
 ];
@@ -608,6 +622,7 @@ function campoHtml([col, rot, tipo, larg]) {
   else if (tipo === 'uf') ctrl = `<select id="${id}"><option value="">—</option>${UFS.map(u => `<option>${u}</option>`).join('')}</select>`;
   else if (tipo === 'adv') ctrl = `<select id="${id}"><option value="">—</option>${dados.advs.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select>`;
   else if (tipo === 'textarea') ctrl = `<textarea id="${id}" rows="4"></textarea>`;
+  else if (tipo === 'palavra') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" style="text-transform:uppercase"><button type="button" class="min" id="cGerarPalavra">Gerar</button></div>`;
   else if (tipo === 'senha') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" type="password" autocomplete="new-password" spellcheck="false"><button type="button" class="min" data-olho="${id}" title="Mostrar ou esconder">👁</button><button type="button" class="min" data-copiasenha="${id}" title="Copiar">Copiar</button></div>`;
   else if (tipo === 'money') ctrl = `<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal">`;
   else if (tipo === 'cep') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" inputmode="numeric"><button type="button" class="min" id="buscaCep">Buscar</button></div>`;
@@ -1270,6 +1285,8 @@ function abrirCliente(id) {
     else if (v === 'ativo') cliPicker.trocar(A?.id, I?.id);
   });
   $('cAcoes').innerHTML = c ? [
+    '<button type="button" class="min pri" id="cGerarDocs">📄 Procuração, declaração e contrato</button>',
+    '<a class="min" style="font-size:14px" href="https://oab.portaldeassinaturas.com.br/" target="_blank" rel="noopener" title="Enviar os documentos gerados para assinatura">✍️ Portal de Assinaturas OAB</a>',
     c.telefone ? `<a class="min" style="font-size:14px" href="https://wa.me/55${esc(so(c.telefone).replace(/^55(?=\d{10,11}$)/, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : '',
     c.pasta_drive ? `<a style="font-size:14px" href="${esc(c.pasta_drive)}" target="_blank" rel="noopener">Pasta no Drive</a>` : '',
     ...String(c.pasta_local || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => `<button type="button" class="min" data-copiapasta="${esc(x)}" title="${esc(x)}">📁 Copiar pasta${/^h:/i.test(x) ? ' (Drive)' : ''}</button>`),
@@ -2304,6 +2321,109 @@ async function importarCarteira(J, msg) {
 document.addEventListener('click', async e => {
   const o = e.target.closest('[data-olho]'); if (o) { const i = $(o.dataset.olho); i.type = i.type === 'password' ? 'text' : 'password'; return; }
   const c = e.target.closest('[data-copiasenha]'); if (c) { const v = $(c.dataset.copiasenha).value; if (!v) return; try { await navigator.clipboard.writeText(v); aviso('Senha copiada.'); } catch { aviso('Não foi possível copiar.', true); } }
+});
+// ===== Documentos gerados pelo próprio site (independente do Tramitação) =====
+const PALAVRAS = ['ABACAXI','ACEROLA','AMORA','BANANA','CAJU','CAQUI','GOIABA','GRAVIOLA','JABUTICABA','JACA','MANGA','MARACUJA','MELANCIA','MEXERICA','PITANGA','TAMARINDO','CUPUACU','PEQUI','CARAMBOLA','FIGO','KIWI','AMEIXA','PESSEGO','CEREJA','ARARA','TUCANO','CAPIVARA','TATU','JABUTI','PAPAGAIO','SABIA','CANARIO','GOLFINHO','BALEIA','CORUJA','GIRAFA','ZEBRA','CAMELO','PINGUIM','TARTARUGA','ESQUILO','CASTOR','PANDA','COALA','CANGURU','GAIVOTA','BEIJAFLOR','JACARANDA','IPE','PAINEIRA','PALMEIRA','COQUEIRO','CEDRO','JEQUITIBA','AROEIRA','GIRASSOL','MARGARIDA','VIOLETA','TULIPA','LAVANDA','HORTELA','CANELA','CRAVO','BAUNILHA','PIMENTA','ALECRIM','MANJERICAO','OREGANO','GENGIBRE','PIPOCA','PAMONHA','CANJICA','TAPIOCA','RAPADURA','PACOCA','COCADA','BRIGADEIRO','QUINDIM','CHOCOLATE','CARAMELO','VIOLAO','SANFONA','PANDEIRO','TAMBOR','FLAUTA','PIANO','CAVAQUINHO','BERIMBAU','FAROL','PRAIA','ESTRELA','COMETA','PLANETA','AURORA','ARCOIRIS','CASCATA','MONTANHA','CACHOEIRA','LAGOA','ILHA','JANGADA','VELEIRO','BUSSOLA','ANCORA','LANTERNA','AQUARELA','PIPA','PETECA','BOLICHE','XADREZ','DOMINO','TOPAZIO','ESMERALDA','RUBI','SAFIRA','CRISTAL','PEROLA','AMETISTA','TURQUESA'];
+function gerarPalavra() {
+  const usadas = new Set(dados.clis.map(c => String(c.palavra_chave || '').trim().toUpperCase()));
+  const livres = PALAVRAS.filter(p => !usadas.has(p));
+  const l = livres.length ? livres : PALAVRAS;
+  return l[Math.floor(Math.random() * l.length)];
+}
+const ADV = {
+  vitor: 'VÍTOR DE LIMA YAMANE, brasileiro, advogado, inscrito na OAB/RJ sob o nº 177.540 e, por inscrição suplementar, na OAB/DF sob o nº 90.351',
+  juliana: 'JULIANA CARVALHO GOMES, brasileira, advogada, inscrita na OAB/DF sob o nº 36.561, com escritório na QR 414, Conjunto 05, Casa 01, Samambaia Norte, Brasília/DF',
+  end: 'com escritório na Rua Sete de Setembro, 71, sala 1501, Centro, Rio de Janeiro/RJ, CEP 20.050-005, e-mail contato@yamane.adv.br'
+};
+function qualificacao(c) {
+  const doc = [c.rg ? `portador(a) da carteira de identidade nº ${c.rg}${c.rg_orgao ? ' ' + c.rg_orgao : ''}` : '', c.cpf ? `inscrito(a) no CPF sob o nº ${c.cpf}` : ''].filter(Boolean).join(', ');
+  const end = [c.logradouro && `${c.logradouro}${c.numero ? ', ' + c.numero : ''}${c.complemento ? ', ' + c.complemento : ''}`, c.bairro, c.cidade && `${c.cidade}${c.uf ? '/' + c.uf : ''}`, c.cep && 'CEP ' + c.cep].filter(Boolean).join(', ');
+  return [`<b>${esc((c.nome || '').toUpperCase())}</b>`, esc(c.nacionalidade || 'brasileiro(a)'), c.estado_civil && esc(c.estado_civil), c.profissao && esc(c.profissao), esc(doc), end && (c.logradouro ? 'residente e domiciliado(a) na ' : 'residente e domiciliado(a) em ') + esc(end), c.email && 'e-mail ' + esc(c.email)].filter(Boolean).join(', ');
+}
+function documentoWord(titulo, corpo, comJuliana) {
+  const cab = comJuliana ? 'VY &amp; JG ADVOCACIA' : 'VY ADVOCACIA';
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
+<style>@page{size:21cm 29.7cm;margin:2.5cm 2.5cm 2cm 3cm}body{font-family:'Times New Roman';font-size:12pt;line-height:150%}p{margin:0 0 8pt;text-align:justify}
+.cab{text-align:center;color:#8B7A3E;font-size:20pt;font-weight:bold;letter-spacing:2pt;margin:0}.end{text-align:center;color:#777;font-size:9pt;border-bottom:1.5pt solid #8B7A3E;padding-bottom:6pt;margin-bottom:18pt}
+h1{text-align:center;font-size:14pt;margin:12pt 0 14pt}h2{font-size:12pt;margin:12pt 0 6pt}.ass{text-align:center;margin-top:36pt}</style></head><body>
+<p class="cab">${cab}</p><p class="end">Rua Sete de Setembro, 71, sala 1501, Centro, Rio de Janeiro/RJ · (21) 98806-6464 · contato@yamane.adv.br</p>
+<h1>${esc(titulo)}</h1>${corpo}</body></html>`;
+}
+function baixarWord(nome, html) {
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 -]/g, '').replace(/\s+/g, ' ').trim() + '.doc';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const dataExtenso = (cidade) => `${cidade || 'Rio de Janeiro'}, ${new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+function docProcuracao(c, comJ) {
+  const outorgados = comJ ? `${ADV.vitor}, ${ADV.end}; e ${ADV.juliana}` : `${ADV.vitor}, ${ADV.end}`;
+  return documentoWord('PROCURAÇÃO', `<p><b>OUTORGANTE:</b> ${qualificacao(c)}.</p>
+<p><b>OUTORGADO${comJ ? 'S' : ''}:</b> ${outorgados}.</p>
+<p><b>PODERES:</b> pelo presente instrumento, o(a) OUTORGANTE nomeia e constitui seu(s) bastante(s) procurador(es) o(s) OUTORGADO(S), outorgando-lhe(s) os mais amplos e ilimitados poderes da cláusula “ad judicia” e “et extra”, para representá-lo(a) em qualquer Juízo, Instância ou Tribunal, bem como perante o INSS e demais órgãos e entidades da Administração Pública e instituições financeiras, podendo propor e contestar quaisquer ações, apresentar exceções e reconvenções, interpor recursos, transigir, firmar compromissos ou acordos, confessar, desistir, renunciar ao direito sobre o qual se funda a ação, receber, dar quitação, efetuar levantamentos de depósitos judiciais e alvarás, firmar declaração de hipossuficiência econômica para fins de gratuidade de justiça (art. 105 do CPC), agir em conjunto ou separadamente, substabelecer, com ou sem reserva de iguais poderes, e praticar tudo quanto for útil ou necessário à defesa dos direitos e interesses do(a) OUTORGANTE.</p>
+<p style="text-align:right">${esc(dataExtenso(c.cidade))}</p><p class="ass">_____________________________________________<br>${esc(c.nome || '')}</p>`, comJ);
+}
+function docDeclaracao(c, comJ) {
+  return documentoWord('DECLARAÇÃO DE HIPOSSUFICIÊNCIA', `<p>Eu, ${qualificacao(c)}, <b>DECLARO</b>, para todos os fins de direito e sob as penas da lei, que não tenho condições de arcar com as custas e despesas do processo, nem com honorários advocatícios de sucumbência, sem prejuízo do meu próprio sustento e do sustento da minha família, necessitando, por isso, da gratuidade da justiça, que requeiro abranja todos os atos do processo.</p>
+<p>Declaro ainda que o pedido tem fundamento no art. 5º, LXXIV, da Constituição Federal e nos arts. 98 e seguintes do Código de Processo Civil.</p>
+<p style="text-align:right">${esc(dataExtenso(c.cidade))}</p><p class="ass">_____________________________________________<br>${esc(c.nome || '')}</p>`, comJ);
+}
+function docContrato(c, comJ, k) {
+  const contratados = comJ ? `<p><b>CONTRATADO:</b> ${ADV.vitor}, ${ADV.end}.</p><p><b>CONTRATADA:</b> ${ADV.juliana}.</p>` : `<p><b>CONTRATADO:</b> ${ADV.vitor}, ${ADV.end}.</p>`;
+  const os = comJ ? 'os CONTRATADOS' : 'o CONTRATADO', OS = comJ ? 'OS CONTRATADOS' : 'O CONTRATADO';
+  let n = 0; const cl = t => `<h2>CLÁUSULA ${['PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉTIMA','OITAVA','NONA','DÉCIMA','DÉCIMA PRIMEIRA','DÉCIMA SEGUNDA','DÉCIMA TERCEIRA','DÉCIMA QUARTA'][n++]} – ${t}</h2>`;
+  return documentoWord('CONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS', `<p><b>CONTRATANTE:</b> ${qualificacao(c)}.</p>${contratados}
+<p>As partes acima qualificadas celebram o presente Contrato de Prestação de Serviços Advocatícios, que se regerá pelas cláusulas seguintes.</p>
+${cl('DO OBJETO')}<p>O presente contrato tem por objeto a prestação de serviços advocatícios por ${os} ao CONTRATANTE para: ${esc(k.objeto || '________________________________')}.</p>
+${cl('DOS HONORÁRIOS CONTRATUAIS')}<p>Pelos serviços contratados, o CONTRATANTE pagará ${os} honorários iniciais de ${esc(k.iniciais || '________________')}${k.pagamento ? ', da seguinte forma: ' + esc(k.pagamento) : ''}.</p>
+<p>Parágrafo único. Além dos honorários iniciais, serão devidos honorários de êxito correspondentes a ${esc(String(k.exito ?? 30))}% (por cento) do valor total auferido pelo CONTRATANTE em decorrência da ação, seja por pagamento, acordo, levantamento judicial, precatório, RPV ou qualquer outra forma de satisfação do direito, judicial ou extrajudicial.</p>
+${cl('DA DESISTÊNCIA')}<p>Se o CONTRATANTE desistir do processo, as parcelas de honorários já pagas permanecerão com ${os}, pois remuneram os serviços já prestados.</p>
+${cl('DAS OBRIGAÇÕES DO CONTRATANTE')}<p>Constituem obrigações do CONTRATANTE: I – fornecer informações verdadeiras e completas; II – entregar a tempo toda a documentação necessária; III – manter seus dados de contato atualizados; IV – efetuar os pagamentos nos prazos ajustados.</p>
+${cl('DAS OBRIGAÇÕES DOS CONTRATADOS')}<p>${OS} compromete${comJ ? 'm' : ''}-se a exercer o mandato com zelo, diligência e observância da legislação e das normas éticas da advocacia, sem garantia de resultado, por se tratar de obrigação de meio.</p>
+${cl('DAS INFORMAÇÕES SOBRE O PROCESSO')}<p>${OS} não se responsabiliza${comJ ? 'm' : ''} por informações obtidas pelo CONTRATANTE em sites não oficiais de consulta processual, tais como, exemplificativamente, o Jusbrasil, uma vez que tais informações não substituem aquela prestada diretamente pelo escritório. Ademais, ${os} não possui${comJ ? 'em' : ''} obrigação de informar ao CONTRATANTE cada movimentação processual, sendo pessoalmente comunicadas apenas as movimentações de maior relevância, quando necessária a efetiva interlocução entre as partes. Assim, as diversas movimentações que, em sua maioria, compõem tão só o trâmite natural do processo, sem relevância prática que justifique a comunicação individualizada, não serão todas e pontualmente levadas ao conhecimento do CONTRATANTE.</p>
+${cl('DA SEGURANÇA DAS COMUNICAÇÕES (GOLPE DO FALSO ADVOGADO)')}<p>O CONTRATANTE declara ciência de que os únicos canais oficiais de contato do escritório são os números (21) 98806-6464 (Dr. Vítor)${comJ ? ' e (61) 8564-2950 (Dra. Juliana)' : ''}, e de que o escritório nunca solicita pagamento de custas, taxas, alvarás ou valores para liberação de dinheiro por telefone ou mensagem de números desconhecidos. Toda comunicação feita em nome do escritório deverá informar a palavra de segurança <b>${esc((c.palavra_chave || '__________').toUpperCase())}</b>, que o CONTRATANTE não deve repassar a ninguém. Na dúvida, o CONTRATANTE deverá confirmar diretamente pelos canais oficiais antes de qualquer pagamento.</p>
+${cl('DA RESCISÃO')}<p>O presente contrato poderá ser rescindido por qualquer das partes mediante comunicação por escrito. Na hipótese de revogação do mandato sem justa causa, ou de renúncia motivada por inadimplemento do CONTRATANTE, permanecerão devidos os honorários proporcionais ao trabalho desenvolvido, sem prejuízo dos honorários de sucumbência.</p>
+${cl('DOS HONORÁRIOS DE SUCUMBÊNCIA')}<p>Os honorários de sucumbência pertencem exclusivamente ${comJ ? 'aos CONTRATADOS' : 'ao CONTRATADO'}, nos termos do art. 85, §14, do Código de Processo Civil e do art. 23 da Lei nº 8.906/1994, não se compensando com os honorários contratuais.</p>
+${cl('DA PROCURAÇÃO')}<p>O CONTRATANTE compromete-se a outorgar procuração com os poderes necessários ao desempenho do mandato judicial e/ou administrativo.</p>
+${cl('DA PROTEÇÃO DE DADOS')}<p>As partes autorizam o tratamento dos dados pessoais estritamente necessário à execução deste contrato, observada a Lei nº 13.709/2018 (LGPD).</p>
+${cl('DO FORO')}<p>Fica eleito o foro do domicílio do CONTRATANTE para dirimir quaisquer dúvidas oriundas deste contrato.</p>
+<p>E, por estarem assim justas e contratadas, as partes assinam o presente instrumento.</p>
+<p style="text-align:right">${esc(dataExtenso(c.cidade))}</p>
+<p class="ass">_____________________________________________<br>${esc(c.nome || '')}<br>CONTRATANTE</p>
+<p class="ass">_____________________________________________<br>VÍTOR DE LIMA YAMANE – OAB/RJ 177.540 | OAB/DF 90.351</p>
+${comJ ? '<p class="ass">_____________________________________________<br>JULIANA CARVALHO GOMES – OAB/DF 36.561</p>' : ''}`, comJ);
+}
+function abrirGerarDocs(c) {
+  const k = dados.conts.filter(x => x.cliente_id === c.id).sort((a, b) => String(b.data_contrato).localeCompare(String(a.data_contrato)))[0];
+  $('gdTitulo').textContent = 'Documentos para ' + c.nome;
+  $('gdObjeto').value = k?.descricao || '';
+  $('gdIniciais').value = k ? (k.modalidade === 'exito' ? 'R$ 0,00 (somente êxito)' : k.num_parcelas ? `${k.entrada ? brl(k.entrada) + ' de entrada mais ' : ''}${k.num_parcelas} parcela(s) de ${brl(k.valor_parcela || 0)}` : brl(k.valor_total || 0)) : '';
+  $('gdPagamento').value = k?.primeiro_vencimento ? 'primeiro vencimento em ' + fmt(k.primeiro_vencimento) + ', demais no mesmo dia dos meses seguintes' : '';
+  $('gdExito').value = k?.percentual_exito ?? 30;
+  document.querySelectorAll('input[name=gdAdv]').forEach(r => { r.checked = false; });
+  const faltam = ['cpf', 'rg', 'estado_civil', 'profissao', 'logradouro', 'cidade'].filter(f => !c[f]).map(f => ({ cpf: 'CPF', rg: 'RG', estado_civil: 'estado civil', profissao: 'profissão', logradouro: 'endereço', cidade: 'cidade' })[f]);
+  $('gdFaltas').textContent = faltam.length ? 'Atenção: faltam no cadastro ' + faltam.join(', ') + '. Complete a ficha antes, ou esses dados sairão em branco.' : '';
+  editando.gd = c.id; $('dGerarDocs').showModal();
+}
+async function gerarDocsAgora() {
+  const c = cliPorId(editando.gd), adv = document.querySelector('input[name=gdAdv]:checked');
+  if (!adv) return aviso('Escolha se os documentos serão só com você ou com a Dra. Juliana.', true);
+  const comJ = adv.value === 'juliana';
+  if ($('gdContrato').checked && !c.palavra_chave) {
+    const p = gerarPalavra(); const { error } = await sb.from('clientes').update({ palavra_chave: p }).eq('id', c.id).select('atualizado_em');
+    if (error) return falhou(error); c.palavra_chave = p; aviso('Palavra de segurança criada: ' + p);
+  }
+  const k = { objeto: $('gdObjeto').value.trim(), iniciais: $('gdIniciais').value.trim(), pagamento: $('gdPagamento').value.trim(), exito: $('gdExito').value };
+  if ($('gdProc').checked) baixarWord('Procuracao ' + c.nome, docProcuracao(c, comJ));
+  if ($('gdDecl').checked) setTimeout(() => baixarWord('Declaracao de Hipossuficiencia ' + c.nome, docDeclaracao(c, comJ)), 400);
+  if ($('gdContrato').checked) setTimeout(() => baixarWord('Contrato de Honorarios ' + c.nome, docContrato(c, comJ, k)), 800);
+  $('dGerarDocs').close();
+}
+
+$('gdIr').addEventListener('click', gerarDocsAgora);
+document.addEventListener('click', e => {
+  if (e.target.id === 'cGerarDocs') { const c = cliPorId(clienteAtual); if (c) abrirGerarDocs(c); }
+  if (e.target.id === 'cGerarPalavra') { $('c_palavra_chave').value = gerarPalavra(); aviso('Palavra gerada. Clique em Salvar para gravar.'); }
 });
 $('abreMenu').addEventListener('click', () => document.body.classList.add('menu-aberto'));
 $('veu').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
