@@ -25,16 +25,29 @@ label{display:block;font-size:14px;color:var(--suave);margin:10px 0 4px}
 a{color:var(--azul)}
 .oculto{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--tinta);color:#fff;border-top:6px solid var(--ouro)}
-.barra{max-width:1240px;margin:auto;padding:12px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.marca{font-weight:800;letter-spacing:.06em;color:#d8c98f;font-size:20px}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav a{color:#e9e6dc;text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:600}
+#app:not(.oculto){display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+#lateral{background:var(--tinta);color:#fff;border-top:6px solid var(--ouro);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;padding:18px 12px}
+.marca{font-weight:800;letter-spacing:.06em;color:#d8c98f;font-size:19px}
+#lateral .marca{padding:0 10px 14px}
+nav{display:flex;flex-direction:column;gap:2px;flex:1}
+nav .grp{font-size:12px;color:#9a9483;margin:14px 10px 4px;font-weight:600}
+nav a{color:#e9e6dc;text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:600}
+nav a:hover{background:#2c2a23}
 nav a.ativo{background:var(--ouro);color:#fff}
-.quem{font-size:14px;color:#c9c4b4;display:flex;gap:10px;align-items:center}
+.quem{font-size:14px;color:#c9c4b4;padding:12px 10px 0;border-top:1px solid #3a372f;display:grid;gap:8px}
+.quem div{display:flex;gap:8px}
 .quem button{background:transparent;color:#e9e6dc;border-color:#555}
-@media(max-width:760px){.barra{gap:8px}.quem{margin-left:auto}nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}nav a{flex:none}}
-main{max-width:1240px;margin:auto;padding:22px 18px 60px}
+#topo{display:none}
+#veu{display:none}
+@media(max-width:900px){
+  #app:not(.oculto){grid-template-columns:minmax(0,1fr);align-content:start}
+  #topo{display:flex;gap:12px;align-items:center;background:var(--tinta);border-top:6px solid var(--ouro);padding:10px 14px;position:sticky;top:0;z-index:30;grid-column:1}
+  #topo button{background:transparent;color:#e9e6dc;border-color:#555}
+  #lateral{position:fixed;left:0;top:0;bottom:0;width:250px;z-index:40;transform:translateX(-105%);transition:transform .2s}
+  body.menu-aberto #lateral{transform:none}
+  body.menu-aberto #veu{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35}
+}
+main{width:100%;max-width:1240px;margin:0 auto;padding:22px 18px 60px}
 h1{font-size:34px;line-height:1.05;margin:6px 0 4px;font-weight:800}
 h1+p{color:var(--suave);margin:0 0 18px}
 h2.sec{font-size:20px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ouro)}
@@ -150,14 +163,20 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 </section>
 
 <div id="app" class="oculto">
-<header><div class="barra">
-  <span class="marca">VY ADVOCACIA</span>
+<div id="topo"><button id="abreMenu" class="min" aria-label="Abrir menu">☰ Menu</button><span class="marca">VY ADVOCACIA</span></div>
+<aside id="lateral">
+  <div class="marca">VY ADVOCACIA</div>
   <nav id="menu">
-    <a href="#painel">Painel</a><a href="#agenda">Agenda</a><a href="#tarefas">Tarefas</a><a href="#atendimentos">Atendimentos</a>
-    <a href="#clientes">Clientes</a><a href="#processos">Processos</a><a href="#prazos">Prazos</a><a href="#publicacoes">Publicações</a><a href="#financeiro">Financeiro</a>
+    <span class="grp">Dia a dia</span>
+    <a href="#painel">Painel</a><a href="#agenda">Agenda</a><a href="#tarefas">Tarefas</a><a href="#prazos">Prazos</a><a href="#publicacoes">Publicações</a>
+    <span class="grp">Carteira</span>
+    <a href="#atendimentos">Atendimentos</a><a href="#clientes">Clientes</a><a href="#processos">Processos</a>
+    <span class="grp">Gestão</span>
+    <a href="#financeiro">Financeiro</a>
   </nav>
-  <span class="quem"><span id="quem"></span><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></span>
-</div></header>
+  <div class="quem"><span id="quem"></span><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+</aside>
+<div id="veu"></div>
 
 <main>
 <section id="v-painel" class="vista">
@@ -428,6 +447,26 @@ const idade = s => { const d = paraData(s); if (!d) return null; const h = hoje(
 const addMes = (s, n) => { const d = paraData(s); const alvo = new Date(d.getFullYear(), d.getMonth() + n, 1); const ult = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate(); return isoLocal(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(d.getDate(), ult))); };
 const semAcento = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const ordNome = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
+const normNome = v => semAcento(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+// "parecido": cada palavra digitada precisa casar (exata, começo, trecho ou com 1-2 letras de diferença) com alguma palavra do nome
+function parecido(q, nome) {
+  const qt = normNome(q).split(' ').filter(t => t.length > 1 || /\d/.test(t)), nt = normNome(nome).split(' ');
+  if (!qt.length) return 0; let sc = 0;
+  for (const t of qt) {
+    let best = 0;
+    for (const n of nt) {
+      if (n === t) best = Math.max(best, 4);
+      else if (n.startsWith(t)) best = Math.max(best, 3);
+      else if (t.length >= 3 && n.includes(t)) best = Math.max(best, 2);
+      else if (t.length >= 4 && (lev(t, n) <= 1 || lev(t, n.slice(0, t.length)) <= 1)) best = Math.max(best, 1.5);
+      else if (t.length >= 7 && lev(t, n) <= 2) best = Math.max(best, 1);
+    }
+    if (!best) return 0; sc += best;
+  }
+  return sc;
+}
+const mesmaPessoa = (a, b) => normNome(a) === normNome(b) || (parecido(a, b) > 0 && parecido(b, a) > 0);
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
 let dados = { pubs: [], prazos: [], procs: [], clis: [], advs: [], lancs: [], conts: [], docs: [] };
@@ -559,12 +598,15 @@ async function carregarTudo() {
       sb.from('compromissos').select('*').order('data', { ascending: true }),
       sb.from('tarefas').select('*').order('criado_em', { ascending: false }),
       sb.from('anotacoes').select('*').order('criado_em', { ascending: false }),
+      sb.from('partes').select('*'),
+      sb.from('processo_partes').select('*'),
     ]);
     for (const x of rs) if (x.error) throw x.error;
-    const [p, z, r, c, a, l, k, et, ce, pe, at, co, ta, an] = rs.map(x => x.data);
+    const [p, z, r, c, a, l, k, et, ce, pe, at, co, ta, an, pt, pp] = rs.map(x => x.data);
+    pt.sort((x, y) => ordNome(x.nome, y.nome));
     c.sort((x, y) => ordNome(x.nome, y.nome));
     et.sort((x, y) => ordNome(x.nome, y.nome));
-    dados = { ...dados, pubs: p, prazos: z, procs: r, clis: c, advs: a, lancs: l, conts: k, ets: et, cliEts: ce, procEts: pe, atends: at, comps: co, tarefas: ta, notas: an };
+    dados = { ...dados, pubs: p, prazos: z, procs: r, clis: c, advs: a, lancs: l, conts: k, ets: et, cliEts: ce, procEts: pe, atends: at, comps: co, tarefas: ta, notas: an, partes: pt, procPartes: pp };
   } catch (e) { falhou(e); }
 }
 const procPorId = id => dados.procs.find(p => p.id === id);
@@ -584,7 +626,7 @@ function rota() {
   const menu = v === 'cliente' ? 'clientes' : v;
   document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + menu));
   ({ painel: rPainel, agenda: rAgenda, tarefas: rTarefas, atendimentos: rAtends, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, clientes: rClis, financeiro: rFin, cliente: () => {} })[v]();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); document.body.classList.remove('menu-aberto');
 }
 addEventListener('hashchange', () => { if (!$('app').classList.contains('oculto')) rota(); });
 function abas(cont, aba) {
@@ -746,8 +788,8 @@ function chips(ids) { return ids.map(i => dados.ets.find(e => e.id === i)).filte
 function tabelaProcs(l, agrupar = true) {
   if (!l.length) return '';
   const qtd = id => dados.pubs.filter(x => x.processo_id === id).length;
-  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Parte contrária">${esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Publicações" class="num">${p.tipo === 'judicial' ? qtd(p.id) : ''}</td></tr>`;
-  const cab = '<thead><tr><th>Número / título</th><th>Parte contrária</th><th>Tribunal / órgão</th><th>Área</th><th>Etiquetas</th><th>Situação</th><th class="num">Publ.</th></tr></thead>';
+  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Partes">${p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} <span class="meta">x</span> ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Publicações" class="num">${p.tipo === 'judicial' ? qtd(p.id) : ''}</td></tr>`;
+  const cab = '<thead><tr><th>Número / título</th><th>Partes</th><th>Tribunal / órgão</th><th>Área</th><th>Etiquetas</th><th>Situação</th><th class="num">Publ.</th></tr></thead>';
   if (!agrupar) return `<div class="scroll"><table class="stack">${cab}<tbody>${l.map(linha).join('')}</tbody></table></div>`;
   const grupos = new Map();
   for (const p of l) { const k = p.cliente_id || ''; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); }
@@ -761,7 +803,7 @@ function rProcs() {
   $('procImportar').classList.toggle('oculto', procTipo !== 'judicial');
   const q = semAcento($('procBusca').value), qd = so(q), et = $('procEt').value, st = $('procSitF').value;
   const l = dados.procs.filter(p => (p.tipo || 'judicial') === procTipo && (!st || p.situacao === st) && (!et || etsDe('p', 'processo_id', p.id).includes(et)) &&
-    (!q || semAcento([p.parte_contraria, p.tribunal, p.orgao, p.titulo, p.area, p.numero_cnj, cliPorId(p.cliente_id)?.nome].join(' ')).includes(q) || (qd.length >= 4 && so(p.numero_cnj).includes(qd))));
+    (!q || semAcento([p.parte_contraria, p.polo_ativo, p.polo_passivo, p.tribunal, p.orgao, p.titulo, p.area, p.numero_cnj, cliPorId(p.cliente_id)?.nome].join(' ')).includes(q) || parecido(q, [p.polo_ativo, p.polo_passivo, cliPorId(p.cliente_id)?.nome].join(' ')) > 0 || (qd.length >= 4 && so(p.numero_cnj).includes(qd))));
   $('procLista').innerHTML = tabelaProcs(l) || `<div class="vazio">Nenhum processo ${procTipo === 'judicial' ? 'judicial' : 'administrativo'} encontrado.${procTipo === 'judicial' ? ' Use “Criar a partir das publicações” para cadastrar de uma vez os que já aparecem no DJEN.' : ''}</div>`;
 }
 $('procAbas').addEventListener('click', e => { const b = e.target.closest('button[data-tipo]'); if (!b) return; procTipo = b.dataset.tipo; $('procAbas').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); rProcs(); });
@@ -776,12 +818,78 @@ $('procImportar').addEventListener('click', async () => {
 const CAMPOS_PROC = [
   ['tipo', 'Tipo', 'sel', [['judicial', 'Judicial'], ['administrativo', 'Administrativo']]], ['area', 'Área', 'sel', AREAS.map(a => [a, a || '—'])],
   ['numero_cnj', 'Número', 'text', 'inteira'], ['titulo', 'Título / objeto (ex.: Revisional consignado Banco X)', 'text', 'inteira'],
-  ['cliente_id', 'Cliente', 'cli', 'inteira'], ['parte_contraria', 'Parte contrária', 'text', 'inteira'],
+  ['cliente_id', 'Cliente principal do escritório neste processo', 'cli', 'inteira'],
+  ['assunto', 'Assunto', 'text', 'inteira'], ['data_ajuizamento', 'Data de ajuizamento', 'date'], ['valor_causa', 'Valor da causa (R$)', 'money'],
+  ['grau', 'Grau', 'text'], ['sistema', 'Sistema (PJe, eproc...)', 'text'],
   ['tribunal', 'Tribunal / órgão (ex.: TJRJ, INSS, PROCON)', 'text'], ['situacao', 'Situação', 'sel', [['ativo', 'Ativo'], ['suspenso', 'Suspenso'], ['arquivado', 'Arquivado']]],
   ['orgao', 'Vara / unidade', 'text', 'inteira'], ['classe', 'Classe / tipo de procedimento', 'text', 'inteira'],
   ['observacoes', 'Observações', 'textarea', 'inteira'],
 ];
-let procPicker = null;
+let procPicker = null, poloA = null, poloP = null;
+// ===== Seletor de partes do polo (clientes + partes cadastradas, busca aproximada) =====
+function criarPolo(cont, inicial) {
+  const itens = [];
+  cont.innerHTML = `<div class="picker"><div class="sel"><span class="chips"></span><input type="text" placeholder="Buscar cliente ou parte já cadastrada..." aria-label="Buscar parte"></div><ul class="oculto"></ul></div>`;
+  const chipsEl = cont.querySelector('.chips'), inp = cont.querySelector('input'), ul = cont.querySelector('ul');
+  let foco = 0, ops = [];
+  const chave = x => x.k === 'n' ? 'n:' + normNome(x.nome) : x.k + ':' + x.id;
+  const desenhar = () => { chipsEl.innerHTML = itens.map((x, i) => `<span class="et"><i style="background:${x.k === 'c' ? 'var(--ouro)' : x.k === 'p' ? '#6b675c' : '#d9822b'}"></i>${esc(x.nome)}${x.k === 'n' ? ` <small>(${x.novoTipo === 'c' ? 'novo cliente' : 'nova parte'})</small>` : x.k === 'c' ? ' <small>(cliente)</small>' : ''}<button type="button" data-tira="${i}" aria-label="Remover">×</button></span>`).join(''); };
+  const adicionar = x => { if (!itens.some(y => chave(y) === chave(x))) itens.push(x); desenhar(); };
+  const lista = () => {
+    const q = inp.value.trim();
+    if (q.length < 2) { ul.classList.add('oculto'); return; }
+    const cand = [...dados.clis.map(c => ({ k: 'c', id: c.id, nome: c.nome, doc: c.cpf })), ...dados.partes.map(t => ({ k: 'p', id: t.id, nome: t.nome, doc: t.documento }))]
+      .map(x => ({ ...x, sc: parecido(q, x.nome) + (so(q).length >= 5 && so(x.doc).includes(so(q)) ? 5 : 0) })).filter(x => x.sc > 0 && !itens.some(y => chave(y) === chave(x)))
+      .sort((a, b) => b.sc - a.sc || ordNome(a.nome, b.nome)).slice(0, 8);
+    ops = [...cand, { k: 'n', novoTipo: 'p', nome: q }, { k: 'n', novoTipo: 'c', nome: q }];
+    ul.innerHTML = ops.map((x, i) => x.k === 'n'
+      ? `<li data-i="${i}"><i style="background:#d9822b"></i>Cadastrar “${esc(x.nome)}” como ${x.novoTipo === 'c' ? 'novo cliente' : 'nova parte (banco, empresa, outra pessoa)'}</li>`
+      : `<li data-i="${i}"><i style="background:${x.k === 'c' ? 'var(--ouro)' : '#6b675c'}"></i>${esc(x.nome)} <span class="meta">${x.k === 'c' ? 'cliente' : 'parte'}${x.doc ? ' · ' + esc(x.doc) : ''}</span></li>`).join('');
+    if (!cand.length) ul.insertAdjacentHTML('afterbegin', '<li style="cursor:default;color:var(--suave)">Nenhum cadastro parecido encontrado.</li>');
+    foco = 0; marcar(); ul.classList.remove('oculto');
+  };
+  const marcar = () => ul.querySelectorAll('li[data-i]').forEach((li, i) => li.classList.toggle('foco', i === foco));
+  const escolher = li => { if (!li) return; const x = ops[li.dataset.i]; adicionar(x.k === 'n' ? { k: 'n', novoTipo: x.novoTipo, nome: x.nome.replace(/\s+/g, ' ').trim() } : x); inp.value = ''; ul.classList.add('oculto'); inp.focus(); };
+  inp.addEventListener('input', lista);
+  inp.addEventListener('keydown', e => {
+    const lis = ul.querySelectorAll('li[data-i]');
+    if (e.key === 'ArrowDown') { e.preventDefault(); foco = Math.min(foco + 1, lis.length - 1); marcar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); foco = Math.max(foco - 1, 0); marcar(); }
+    else if (e.key === 'Enter') { e.preventDefault(); escolher(lis[foco]); }
+    else if (e.key === 'Escape' && !ul.classList.contains('oculto')) { e.preventDefault(); e.stopPropagation(); ul.classList.add('oculto'); }
+  });
+  ul.addEventListener('mousedown', e => { e.preventDefault(); escolher(e.target.closest('li[data-i]')); });
+  inp.addEventListener('blur', () => setTimeout(() => ul.classList.add('oculto'), 120));
+  chipsEl.addEventListener('click', e => { const b = e.target.closest('[data-tira]'); if (b) { itens.splice(+b.dataset.tira, 1); desenhar(); } });
+  inicial.forEach(adicionar);
+  return {
+    adicionar, valor: () => itens.slice(),
+    // nomes vindos do CNJ/DJEN: reconhece quem já está cadastrado; o resto entra como nova parte
+    adicionarNomes(nomes) {
+      for (let nome of nomes) {
+        nome = String(nome || '').replace(/\s+/g, ' ').trim(); if (!nome) continue;
+        const achou = [...dados.clis.map(c => ({ k: 'c', id: c.id, nome: c.nome })), ...dados.partes.map(t => ({ k: 'p', id: t.id, nome: t.nome }))].find(x => mesmaPessoa(x.nome, nome));
+        adicionar(achou || { k: 'n', novoTipo: 'p', nome: nome.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, m => m.toLowerCase()) });
+      }
+    },
+  };
+}
+async function resolverPolo(lista) {
+  const out = [];
+  for (const x of lista) {
+    if (x.k !== 'n') { out.push(x); continue; }
+    if (x.novoTipo === 'c') {
+      const ja = dados.clis.find(c => mesmaPessoa(c.nome, x.nome)); if (ja) { out.push({ k: 'c', id: ja.id, nome: ja.nome }); continue; }
+      const { data, error } = await sb.from('clientes').insert({ nome: x.nome, situacao: 'ativo', nacionalidade: 'brasileira' }).select(); if (error) throw error;
+      dados.clis.push(data[0]); out.push({ k: 'c', id: data[0].id, nome: data[0].nome });
+    } else {
+      const ja = dados.partes.find(t => mesmaPessoa(t.nome, x.nome)); if (ja) { out.push({ k: 'p', id: ja.id, nome: ja.nome }); continue; }
+      const { data, error } = await sb.from('partes').insert({ nome: x.nome, tipo: /\b(ltda|s\.?a\.?|banco|me|eireli|instituto|associa|financeira|seguradora|inss|uni[aã]o|estado|munic)/i.test(x.nome) ? 'pj' : 'pf' }).select(); if (error) throw error;
+      dados.partes.push(data[0]); out.push({ k: 'p', id: data[0].id, nome: data[0].nome });
+    }
+  }
+  return out;
+}
 function ajustarRotuloNumero() {
   const adm = $('p_tipo').value === 'administrativo';
   $('p_numero_cnj').previousElementSibling.textContent = adm ? 'Nº do protocolo / procedimento (INSS, PROCON, consumidor.gov.br...) — opcional' : 'Número CNJ (20 dígitos)';
@@ -792,13 +900,67 @@ function abrirProc(p, base = {}) {
   $('dProcTit').textContent = p ? 'Editar processo' : 'Novo processo';
   montarForm($('procCampos'), CAMPOS_PROC, 'p_', v);
   ajustarRotuloNumero(); $('p_tipo').addEventListener('change', ajustarRotuloNumero);
+  editando.movs = null;
+  const lb = $('p_numero_cnj').parentElement;
+  lb.insertAdjacentHTML('beforeend', `<div class="acoes" style="margin-top:6px"><button type="button" class="min" id="pBuscar">Buscar no tribunal</button><span class="meta" id="pBuscaMsg">Preenche classe, assunto, vara, data de ajuizamento, partes e andamentos.</span></div>`);
+  $('pBuscar').addEventListener('click', buscarNoTribunal);
+  $('p_numero_cnj').addEventListener('input', () => { if (!editando.proc && $('p_tipo').value === 'judicial' && so($('p_numero_cnj').value).length === 20 && !editando.buscou) { editando.buscou = true; buscarNoTribunal(); } });
+  editando.buscou = !!p;
   procPicker = criarPicker($('procTags'), p ? etsDe('p', 'processo_id', p.id) : []);
+  $('p_cliente_id').parentElement.insertAdjacentHTML('afterend', `<div class="inteira"><label>Polo ativo (autores)</label><div id="poloA"></div></div><div class="inteira"><label>Polo passivo (réus)</label><div id="poloP"></div></div>`);
+  const ini = polo => p ? dados.procPartes.filter(x => x.processo_id === p.id && x.polo === polo).map(x => x.cliente_id ? { k: 'c', id: x.cliente_id, nome: cliPorId(x.cliente_id)?.nome || '' } : { k: 'p', id: x.parte_id, nome: dados.partes.find(t => t.id === x.parte_id)?.nome || '' }) : [];
+  poloA = criarPolo($('poloA'), ini('ativo')); poloP = criarPolo($('poloP'), ini('passivo'));
+  if (p && !ini('ativo').length && p.polo_ativo) poloA.adicionarNomes(p.polo_ativo.split(';'));
+  if (p && !ini('passivo').length && (p.polo_passivo || p.parte_contraria)) poloP.adicionarNomes((p.polo_passivo || p.parte_contraria).split(';'));
+  if (!p && base.cliente_id) poloA.adicionar({ k: 'c', id: base.cliente_id, nome: cliPorId(base.cliente_id)?.nome || '' });
   const pubs = p ? dados.pubs.filter(x => x.processo_id === p.id) : [];
   $('procExtra').innerHTML = (pubs.length ? `<label>Publicações deste processo (${pubs.length})</label>` + pubs.slice(0, 8).map(x => `<div class="meta">• ${esc(fmt(x.data_disponibilizacao))} — ${esc(x.tipo_comunicacao || '')} (${esc(x.status)})</div>`).join('') : '') +
     (p ? `<label>Histórico do processo</label>${blocoHist('processo_id', p.id)}` : '');
   if (p) ligarHist($('procExtra'), 'processo_id', p.id);
   $('procExcluir').classList.toggle('oculto', !p);
   $('dProc').showModal();
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+function dataDJ(v) { if (!v) return null; const s = String(v); if (/^\d{14}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null; }
+async function buscarNoTribunal() {
+  const num = so($('p_numero_cnj').value), msg = $('pBuscaMsg'), b = $('pBuscar');
+  if ($('p_tipo').value !== 'judicial' || num.length !== 20) { msg.textContent = 'Informe o número CNJ completo (20 dígitos).'; return; }
+  b.disabled = true; msg.textContent = 'Consultando a base oficial do CNJ (DataJud)...';
+  const preencher = (campo, valor) => { const e = $('p_' + campo); if (e && valor && !e.value) { e.value = valor; e.style.background = '#fffbea'; return 1; } return 0; };
+  let n = 0;
+  try {
+    const { data: id, error } = await sb.rpc('datajud_consultar', { p_numero: num }); if (error) throw error;
+    let r = null;
+    for (let i = 0; i < 20 && !r; i++) { await espera(i < 3 ? 700 : 1200); const x = await sb.rpc('datajud_resultado', { p_id: id }); if (x.error) throw x.error; r = x.data; }
+    if (!r) throw new Error('o tribunal não respondeu a tempo; tente de novo');
+    if (r.erro) throw new Error(r.erro);
+    const hits = (r.hits?.hits || []).map(h => h._source);
+    if (!hits.length) msg.textContent = 'Processo não encontrado na base pública do CNJ (pode ser recente, sigiloso ou ainda não enviado pelo tribunal).';
+    else {
+      const g = hits.find(h => h.grau === 'G1') || hits[0];
+      const movs = hits.flatMap(h => (h.movimentos || []).map(m => ({ data_hora: m.dataHora, codigo: m.codigo, descricao: [m.nome, ...(m.complementosTabelados || []).map(c => c.nome)].filter(Boolean).join(' – ') })));
+      editando.movs = movs;
+      n += preencher('tribunal', (g.tribunal || '').toUpperCase());
+      n += preencher('orgao', g.orgaoJulgador?.nome);
+      n += preencher('classe', g.classe?.nome);
+      n += preencher('assunto', (g.assuntos || []).flat().map(a => a?.nome).filter(Boolean).join('; '));
+      n += preencher('data_ajuizamento', dataDJ(g.dataAjuizamento));
+      n += preencher('grau', hits.map(h => h.grau).filter(Boolean).join(', '));
+      n += preencher('sistema', g.sistema?.nome);
+      if (!$('p_titulo').value && g.classe?.nome) n += preencher('titulo', g.classe.nome + (g.assuntos?.[0]?.nome ? ' – ' + g.assuntos[0].nome : ''));
+      msg.textContent = `${n} campo(s) preenchido(s) pelo CNJ` + (movs.length ? ` e ${movs.length} andamento(s) serão salvos.` : '.');
+    }
+  } catch (e) { msg.textContent = 'Não foi possível consultar o CNJ: ' + (e.message || e); }
+  try {
+    const { data: partes } = await sb.rpc('partes_das_publicacoes', { p_numero: num });
+    if (partes?.length) {
+      const pa = partes.filter(x => /^a/i.test(x.polo || '')).map(x => x.nome), pp = partes.filter(x => /^p/i.test(x.polo || '')).map(x => x.nome);
+      const antes = poloA.valor().length + poloP.valor().length;
+      poloA.adicionarNomes([...new Set(pa)]); poloP.adicionarNomes([...new Set(pp)]);
+      if (poloA.valor().length + poloP.valor().length > antes) msg.textContent += ' Partes trazidas das publicações do DJEN (confira; quem já tinha cadastro foi reconhecido).';
+    }
+  } catch {}
+  b.disabled = false;
 }
 function chaveNum(tipo, n) { return tipo === 'judicial' ? so(n) : String(n || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
 $('fProc').addEventListener('submit', async e => {
@@ -810,12 +972,26 @@ $('fProc').addEventListener('submit', async e => {
     if (num.length !== 20) return aviso('O número CNJ deve ter 20 dígitos.', true);
     reg.numero_cnj = num; reg.numero_mascara = mascara(num);
   } else { reg.numero_mascara = null; if (!reg.numero_cnj && !reg.titulo) return aviso('Informe o protocolo ou, ao menos, o título do procedimento.', true); }
+  let pa, pp;
+  try { pa = await resolverPolo(poloA.valor()); pp = await resolverPolo(poloP.valor()); } catch (err) { return falhou(err.code === '23505' ? 'Já existe cadastro com esse CPF/CNPJ.' : err); }
+  reg.polo_ativo = pa.map(x => x.nome).join('; ') || null; reg.polo_passivo = pp.map(x => x.nome).join('; ') || null;
+  reg.parte_contraria = (pa.some(x => x.k === 'c') ? reg.polo_passivo : reg.polo_ativo) || null;
+  if (!reg.cliente_id) reg.cliente_id = (pa.find(x => x.k === 'c') || pp.find(x => x.k === 'c'))?.id || null;
   const k = chaveNum(reg.tipo, reg.numero_cnj);
   const dup = k && dados.procs.find(x => x.id !== editando.proc && (x.tipo || 'judicial') === reg.tipo && chaveNum(reg.tipo, x.numero_cnj) === k);
   if (dup) return aviso(`Esse número já está cadastrado${dup.cliente_id ? ' para ' + (cliPorId(dup.cliente_id)?.nome || '') : ''}. Abra o processo existente.`, true);
   const { data, error } = await (editando.proc ? sb.from('processos').update(reg).eq('id', editando.proc).select() : sb.from('processos').insert(reg).select());
   if (error) return falhou(error.code === '23505' ? 'Esse processo já está cadastrado.' : error);
   await salvarEts('processo_etiquetas', 'processo_id', data[0].id, procPicker.valor(), etsDe('p', 'processo_id', data[0].id));
+  { const pid = data[0].id;
+    const r1 = await sb.from('processo_partes').delete().eq('processo_id', pid); if (r1.error) falhou(r1.error);
+    const vinc = [...pa.map(x => ['ativo', x]), ...pp.map(x => ['passivo', x])].map(([polo, x]) => ({ processo_id: pid, polo, cliente_id: x.k === 'c' ? x.id : null, parte_id: x.k === 'p' ? x.id : null }));
+    if (vinc.length) { const r2 = await sb.from('processo_partes').insert(vinc); if (r2.error) falhou(r2.error); } }
+  if (editando.movs?.length) {
+    const vistos = new Set(), linhas = [];
+    for (const m of editando.movs) { const k = m.data_hora + '|' + m.codigo; if (!vistos.has(k)) { vistos.add(k); linhas.push({ processo_id: data[0].id, ...m, origem: 'datajud' }); } }
+    for (let i = 0; i < linhas.length; i += 200) { const r = await sb.from('andamentos').upsert(linhas.slice(i, i + 200), { onConflict: 'processo_id,data_hora,codigo', ignoreDuplicates: true }); if (r.error) { falhou(r.error); break; } }
+  }
   $('dProc').close(); aviso('Processo salvo.'); await carregarTudo(); if (location.hash.startsWith('#cliente-')) { rCliProcs(); } else rota();
 });
 $('procExcluir').addEventListener('click', async e => {
@@ -829,8 +1005,8 @@ function rClis() {
   $('cliEt').innerHTML = opcoesEt($('cliEt').value);
   const q = semAcento($('cliBusca').value), qd = so(q), st = $('cliSit').value, et = $('cliEt').value;
   const l = dados.clis.filter(c => (!st || (c.situacao || 'ativo') === st) && (!et || etsDe('c', 'cliente_id', c.id).includes(et)) &&
-    (!q || semAcento([c.nome, c.telefone, c.cidade, c.email, c.parceria].join(' ')).includes(q) || (qd.length >= 3 && (so(c.cpf).includes(qd) || so(c.telefone).includes(qd)))));
-  const nproc = id => dados.procs.filter(p => p.cliente_id === id).length;
+    (!q || semAcento([c.nome, c.telefone, c.cidade, c.email, c.parceria].join(' ')).includes(q) || parecido(q, c.nome) > 0 || (qd.length >= 3 && (so(c.cpf).includes(qd) || so(c.telefone).includes(qd)))));
+  const nproc = id => procsDoCliente(id).length;
   const aberto = id => dados.lancs.filter(x => x.cliente_id === id && x.tipo === 'receita' && !x.pago_em).reduce((s, x) => s + Number(x.valor), 0);
   $('cliLista').innerHTML = l.length ? `<p class="meta">${l.length} cliente(s), em ordem alfabética.</p><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Cidade</th><th>Etiquetas</th><th>Situação</th><th class="num">Processos</th><th class="num">A receber</th></tr></thead><tbody>` +
     l.map(c => { const i = idade(c.data_nascimento); return `<tr class="clic" data-cli="${esc(c.id)}"><td data-l="Nome"><b>${esc(c.nome)}</b>${i !== null && i >= 60 ? ' <span class="tag">60+</span>' : ''}</td><td data-l="CPF">${esc(cpfFmt(c.cpf))}</td><td data-l="Telefone">${esc(c.telefone || '')}</td><td data-l="Cidade">${esc([c.cidade, c.uf].filter(Boolean).join('/'))}</td><td data-l="Etiquetas">${chips(etsDe('c', 'cliente_id', c.id))}</td><td data-l="Situação"><span class="tag ${esc(c.situacao || 'ativo')}">${esc(c.situacao === 'prospect' ? 'negociação' : c.situacao || 'ativo')}</span></td><td data-l="Processos" class="num">${nproc(c.id)}</td><td data-l="A receber" class="num">${brl(aberto(c.id))}</td></tr>`; }).join('') +
@@ -1014,8 +1190,9 @@ $('docLista').addEventListener('click', async e => {
 });
 
 // ===== Clientes: processos e financeiro =====
+function procsDoCliente(id) { const via = new Set(dados.procPartes.filter(x => x.cliente_id === id).map(x => x.processo_id)); return dados.procs.filter(p => p.cliente_id === id || via.has(p.id)); }
 function rCliProcs() {
-  $('cProcs').innerHTML = tabelaProcs(dados.procs.filter(p => p.cliente_id === clienteAtual), false) || '<div class="vazio">Nenhum processo ligado a este cliente. Abra um processo e escolha o cliente, ou crie um novo.</div>';
+  $('cProcs').innerHTML = tabelaProcs(procsDoCliente(clienteAtual), false) || '<div class="vazio">Nenhum processo ligado a este cliente. Abra um processo e escolha o cliente, ou crie um novo.</div>';
 }
 $('cProcNovo').addEventListener('click', () => abrirProc(null, { cliente_id: clienteAtual }));
 function rCliFin() {
@@ -1291,7 +1468,7 @@ function criarPicker(cont, inicial) {
     if (e.key === 'ArrowDown') { e.preventDefault(); foco = Math.min(foco + 1, lis.length - 1); marcar(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); foco = Math.max(foco - 1, 0); marcar(); }
     else if (e.key === 'Enter') { e.preventDefault(); escolher(lis[foco]); }
-    else if (e.key === 'Escape') { ul.classList.add('oculto'); }
+    else if (e.key === 'Escape' && !ul.classList.contains('oculto')) { e.preventDefault(); e.stopPropagation(); ul.classList.add('oculto'); }
     else if (e.key === 'Backspace' && !inp.value && sel.size) { sel.delete([...sel].pop()); desenhar(); }
   });
   ul.addEventListener('mousedown', e => { e.preventDefault(); escolher(e.target.closest('li[data-et],li[data-novo]')); });
@@ -1538,7 +1715,7 @@ $('atenConverter').addEventListener('click', async () => {
 $('backup').addEventListener('click', async () => {
   $('backup').disabled = true;
   try {
-    const tabelas = ['advogados', 'oabs_monitoradas', 'clientes', 'processos', 'publicacoes', 'prazos', 'contratos_honorarios', 'lancamentos', 'documentos_clientes', 'andamentos', 'etiquetas', 'cliente_etiquetas', 'processo_etiquetas', 'atendimentos', 'compromissos', 'tarefas', 'anotacoes'];
+    const tabelas = ['advogados', 'oabs_monitoradas', 'clientes', 'processos', 'publicacoes', 'prazos', 'contratos_honorarios', 'lancamentos', 'documentos_clientes', 'andamentos', 'etiquetas', 'cliente_etiquetas', 'processo_etiquetas', 'atendimentos', 'compromissos', 'tarefas', 'anotacoes', 'partes', 'processo_partes'];
     const out = { gerado_em: new Date().toISOString(), sistema: 'VY Gestão', tabelas: {} };
     for (const t of tabelas) {
       let todos = [], de = 0;
@@ -1551,6 +1728,9 @@ $('backup').addEventListener('click', async () => {
     aviso('Backup baixado. Guarde o arquivo na sua pasta do Google Drive.');
   } catch (e) { falhou(e); } finally { $('backup').disabled = false; }
 });
+
+$('abreMenu').addEventListener('click', () => document.body.classList.add('menu-aberto'));
+$('veu').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
 
 iniciar().catch(falhou);
 }
