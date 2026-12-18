@@ -86,6 +86,7 @@ details.pasta>div{padding:0 12px 12px}
 .texto{white-space:pre-wrap;background:var(--bege);border-radius:8px;padding:12px;margin-top:10px;font-size:15px;max-height:420px;overflow:auto}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--linha);white-space:nowrap}
 .tag.confirmado,.tag.tratada,.tag.pago,.tag.ativo{background:#dcefdf;color:var(--verde)}
+.tag.inativo{background:#fbe0de;color:var(--verm)}
 .tag.estimado,.tag.pendente-f,.tag.prospect{background:#fff1cc;color:#7a5a00}
 .tag.pendente,.tag.atrasado{background:#fbe0de;color:var(--verm)}
 .tag.nova{background:var(--ouro);color:#fff}
@@ -553,7 +554,7 @@ function confirmar2(b, texto, rotulo = 'Excluir') {
 
 // ===== Definição dos campos do cliente =====
 const OPC = {
-  situacao: [['ativo','Ativo'],['prospect','Em negociação'],['encerrado','Encerrado']],
+  situacao: [['ativo','Ativo'],['inativo','Inativo'],['prospect','Em negociação'],['encerrado','Encerrado']],
   sexo: ['', 'feminino', 'masculino', 'outro'],
   estado_civil: ['', 'solteiro(a)', 'casado(a)', 'união estável', 'divorciado(a)', 'separado(a)', 'viúvo(a)'],
   escolaridade: ['', 'fundamental incompleto', 'fundamental completo', 'médio incompleto', 'médio completo', 'superior incompleto', 'superior completo', 'pós-graduação'],
@@ -1127,7 +1128,12 @@ function abrirCliente(id) {
   if (!c && !$('c_responsavel_id').value && dados.advs[0]) $('c_responsavel_id').value = dados.advs[0].id;
   $('cTitulo').textContent = c ? c.nome : 'Novo cliente';
   selos(c);
-  cliPicker = criarPicker($('cTags'), c ? etsDe('c', 'cliente_id', c.id) : []);
+  cliPicker = criarPicker($('cTags'), c ? etsDe('c', 'cliente_id', c.id) : [], c ? ids => salvarEtsCliente(c, ids) : null);
+  $('c_situacao').addEventListener('change', () => {
+    const v = $('c_situacao').value, A = etPorNomeExato('STATUS:ATIVO'), I = etPorNomeExato('STATUS:INATIVO');
+    if (v === 'inativo' || v === 'encerrado') cliPicker.trocar(I?.id, A?.id);
+    else if (v === 'ativo') cliPicker.trocar(A?.id, I?.id);
+  });
   $('cAcoes').innerHTML = c ? [
     c.telefone ? `<a class="min" style="font-size:14px" href="https://wa.me/55${esc(so(c.telefone).replace(/^55(?=\d{10,11}$)/, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : '',
     c.pasta_drive ? `<a style="font-size:14px" href="${esc(c.pasta_drive)}" target="_blank" rel="noopener">Pasta no Drive</a>` : '',
@@ -1146,6 +1152,22 @@ function abrirCliente(id) {
   $('cliImportar2').addEventListener('click', () => abrirImport());
   if (importPendente) { aplicarImport(importPendente); importPendente = null; }
   if (c) { rDocs(); rCliProcs(); rCliFin(); rCliAgenda(); rCliHist(); }
+}
+const etPorNomeExato = n => dados.ets.find(e => e.nome.trim().toUpperCase() === n);
+// Etiquetas do cliente são salvas na hora; STATUS:ATIVO/INATIVO acompanham o campo Situação
+async function salvarEtsCliente(c, ids) {
+  const antes = etsDe('c', 'cliente_id', c.id);
+  await salvarEts('cliente_etiquetas', 'cliente_id', c.id, ids, antes);
+  dados.cliEts = dados.cliEts.filter(x => x.cliente_id !== c.id).concat(ids.map(e => ({ cliente_id: c.id, etiqueta_id: e })));
+  const nomes = ids.map(i => dados.ets.find(e => e.id === i)?.nome.trim().toUpperCase());
+  let sit = null;
+  if (nomes.includes('STATUS:INATIVO')) { if (!['inativo', 'encerrado'].includes(c.situacao)) sit = 'inativo'; }
+  else if (nomes.includes('STATUS:ATIVO') && c.situacao !== 'ativo') sit = 'ativo';
+  if (sit) {
+    const { error } = await sb.from('clientes').update({ situacao: sit }).eq('id', c.id); if (error) return falhou(error);
+    c.situacao = sit; if ($('c_situacao')) $('c_situacao').value = sit; selos(c);
+  }
+  aviso('Etiquetas salvas.' + (sit ? ` Situação: ${sit}.` : ''));
 }
 function selos(c) {
   if (!c) { $('cSelos').innerHTML = ''; return; }
@@ -1542,8 +1564,9 @@ $('contExcluir').addEventListener('click', async e => {
 
 // ===== Etiquetas: seletor (estilo "Escolha ou crie etiquetas...") =====
 const CORES = ['#8B7A3E', '#5cb85c', '#e05a4f', '#c9a96a', '#2b4c7e', '#7a5aa6', '#d9822b', '#4aa3a3', '#6b675c'];
-function criarPicker(cont, inicial) {
+function criarPicker(cont, inicial, aoMudar) {
   const sel = new Set(inicial);
+  const mudou = () => { if (aoMudar) aoMudar([...sel]); };
   cont.innerHTML = `<div class="picker"><div class="sel"><span class="chips"></span><input type="text" placeholder="Escolha ou crie etiquetas..." aria-label="Etiquetas"></div><ul class="oculto"></ul></div>`;
   const chipsEl = cont.querySelector('.chips'), inp = cont.querySelector('input'), ul = cont.querySelector('ul');
   let foco = 0;
@@ -1570,7 +1593,7 @@ function criarPicker(cont, inicial) {
       if (error) return falhou(error.code === '23505' ? 'Essa etiqueta já existe.' : error);
       dados.ets.push(data[0]); dados.ets.sort((a, b) => ordNome(a.nome, b.nome)); sel.add(data[0].id);
     }
-    inp.value = ''; desenhar(); ul.classList.add('oculto'); inp.focus();
+    inp.value = ''; desenhar(); ul.classList.add('oculto'); inp.focus(); mudou();
   };
   inp.addEventListener('click', lista); inp.addEventListener('input', lista);
   inp.addEventListener('keydown', e => {
@@ -1579,13 +1602,13 @@ function criarPicker(cont, inicial) {
     else if (e.key === 'ArrowUp') { e.preventDefault(); foco = Math.max(foco - 1, 0); marcar(); }
     else if (e.key === 'Enter') { e.preventDefault(); escolher(lis[foco]); }
     else if (e.key === 'Escape' && !ul.classList.contains('oculto')) { e.preventDefault(); e.stopPropagation(); ul.classList.add('oculto'); }
-    else if (e.key === 'Backspace' && !inp.value && sel.size) { sel.delete([...sel].pop()); desenhar(); }
+    else if (e.key === 'Backspace' && !inp.value && sel.size) { sel.delete([...sel].pop()); desenhar(); mudou(); }
   });
   ul.addEventListener('mousedown', e => { e.preventDefault(); escolher(e.target.closest('li[data-et],li[data-novo]')); });
   inp.addEventListener('blur', () => setTimeout(() => ul.classList.add('oculto'), 120));
-  chipsEl.addEventListener('click', e => { const b = e.target.closest('[data-tira]'); if (b) { sel.delete(b.dataset.tira); desenhar(); } });
+  chipsEl.addEventListener('click', e => { const b = e.target.closest('[data-tira]'); if (b) { sel.delete(b.dataset.tira); desenhar(); mudou(); } });
   desenhar();
-  return { valor: () => [...sel] };
+  return { valor: () => [...sel], trocar: (add, del) => { if (del) sel.delete(del); if (add) sel.add(add); desenhar(); mudou(); } };
 }
 async function salvarEts(tabela, col, id, novos, antigos) {
   const add = novos.filter(x => !antigos.includes(x)), del = antigos.filter(x => !novos.includes(x));
