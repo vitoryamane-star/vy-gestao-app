@@ -187,7 +187,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-17 (etapa 10)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 11)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -593,7 +593,7 @@ const CAMPOS_CLIENTE = [
   ]],
   ['Escritório', [
     ['origem', 'Como chegou ao escritório', 'select'], ['parceria', 'Parceria (ex.: Dra. Juliana)', 'text'], ['responsavel_id', 'Advogado responsável', 'adv'],
-    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'text'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'], ['pasta_local', 'Pasta no computador (um caminho por linha)', 'textarea', 'inteira'],
+    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'text'], ['senha_meu_inss', 'Senha do Meu INSS / gov.br', 'senha'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'], ['pasta_local', 'Pasta no computador (um caminho por linha) — abra a pasta no Windows, clique na barra de endereço, Ctrl + C e cole aqui', 'textarea', 'inteira'],
     ['observacoes', 'Observações', 'textarea', 'inteira'],
   ]],
 ];
@@ -608,6 +608,7 @@ function campoHtml([col, rot, tipo, larg]) {
   else if (tipo === 'uf') ctrl = `<select id="${id}"><option value="">—</option>${UFS.map(u => `<option>${u}</option>`).join('')}</select>`;
   else if (tipo === 'adv') ctrl = `<select id="${id}"><option value="">—</option>${dados.advs.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select>`;
   else if (tipo === 'textarea') ctrl = `<textarea id="${id}" rows="4"></textarea>`;
+  else if (tipo === 'senha') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" type="password" autocomplete="new-password" spellcheck="false"><button type="button" class="min" data-olho="${id}" title="Mostrar ou esconder">👁</button><button type="button" class="min" data-copiasenha="${id}" title="Copiar">Copiar</button></div>`;
   else if (tipo === 'money') ctrl = `<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal">`;
   else if (tipo === 'cep') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" inputmode="numeric"><button type="button" class="min" id="buscaCep">Buscar</button></div>`;
   else ctrl = `<input id="${id}" type="${tipo === 'date' ? 'date' : tipo === 'email' ? 'email' : tipo === 'url' ? 'url' : 'text'}"${col === 'nome' ? ' required' : ''}>`;
@@ -792,13 +793,20 @@ function rPainel() {
 }
 
 // ===== Publicações =====
+function linksClientesPub(proc) {
+  if (!proc) return '';
+  const ids = [...new Set([proc.cliente_id, ...dados.procPartes.filter(x => x.processo_id === proc.id && x.cliente_id).map(x => x.cliente_id)].filter(Boolean))];
+  const l = ids.map(cliPorId).filter(Boolean);
+  return l.length ? `<div class="meta">👤 ${l.map(c => `<a href="#cliente-${esc(c.id)}" style="font-weight:600">${esc(c.nome)}</a>${c.telefone ? ` <a href="https://wa.me/55${esc(so(c.telefone).replace(/^55(?=\d{10,11}$)/, ''))}" target="_blank" rel="noopener" title="WhatsApp">💬</a>` : ''}`).join(' · ')}</div>` : '';
+}
 function cartaoPub(p) {
   const proc = procPorId(p.processo_id);
   return `<article class="item ${p.status === 'nova' ? 'nova' : ''}" data-pub="${esc(p.id)}">
     <div class="topo"><span class="tit">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}</span>
       <span class="tag ${esc(p.status)}">${esc(p.status)}</span></div>
     <div class="meta">${esc(fmt(p.data_disponibilizacao))} · ${esc(p.tribunal || '')} · ${esc(p.tipo_comunicacao || '')}${p.orgao ? ' · ' + esc(p.orgao) : ''}</div>
-    <div class="meta">${proc ? 'Processo: ' + esc(rotuloProc(proc)) : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
+    <div class="meta">${proc ? `<a href="#processo-${esc(proc.id)}">Processo: ${esc(rotuloProc(proc))}</a>` : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
+    ${linksClientesPub(proc)}
     ${blocoTriagem(p)}
     <div class="texto oculto"></div>
     <div class="acoes">
@@ -842,7 +850,10 @@ function triar(p) {
     if (d && d >= isoLocal(hoje())) r.ag = { tipo: ehAud ? 'audiência' : 'perícia', data: d, hora: h, virtual: /videoconferencia|virtual|telepresencial|teams|zoom|meet/.test(t) };
   }
   // 3) tipo de ato e providência
-  if (/julgo (im)?procedente|julgo parcialmente|julgo extint|homologo (o acordo|a transacao)|resolvo o merito|ante o exposto,? julgo/.test(t)) {
+  const tc = semAcento(p.tipo_comunicacao || '');
+  if (/distribui/.test(tc) && !r.dias) { r.prov = 'Distribuição (lista do tribunal): só ciência — conferir relator/órgão'; r.ciencia = true; }
+  else if (/pauta/.test(tc) || /incluido em pauta|sessao (virtual )?de julgamento/.test(t)) { r.prov = 'Processo em pauta de julgamento: conferir data da sessão e avaliar sustentação oral/memoriais'; }
+  else if (/julgo (im)?procedente|julgo parcialmente|julgo extint|homologo (o acordo|a transacao)|resolvo o merito|ante o exposto,? julgo/.test(t)) {
     r.prov = jec ? 'Sentença: avaliar recurso inominado (10 dias úteis) ou embargos de declaração (5 dias)' : 'Sentença: avaliar apelação (15 dias úteis) ou embargos de declaração (5 dias)';
     if (!r.dias) { r.dias = jec ? 10 : 15; r.fonte = jec ? 'Lei 9.099/95, art. 42' : 'CPC, art. 1.003, §5º'; }
   } else if (/acordao|negaram provimento|deram provimento|recurso conhecido/.test(t)) {
@@ -1576,6 +1587,7 @@ function montarForm(cont, campos, pref, v) {
     else if (t === 'cli') ctrl = `<select id="${id}">${opcoesCli(v.cliente_id)}</select>`;
     else if (t === 'proc') ctrl = `<select id="${id}">${opcoesProc(v.processo_id)}</select>`;
     else if (t === 'textarea') ctrl = `<textarea id="${id}" rows="3"></textarea>`;
+    else if (t === 'senha') ctrl = `<div style="display:flex;gap:6px"><input id="${id}" type="password" autocomplete="new-password" spellcheck="false"><button type="button" class="min" data-olho="${id}" title="Mostrar ou esconder">👁</button><button type="button" class="min" data-copiasenha="${id}" title="Copiar">Copiar</button></div>`;
     else if (t === 'money') ctrl = `<input id="${id}" type="number" step="0.01" min="0" inputmode="decimal">`;
     else if (t === 'int') ctrl = `<input id="${id}" type="number" step="1" min="1">`;
     else if (t === 'pct') ctrl = `<input id="${id}" type="number" step="0.01" min="0" max="100">`;
@@ -2289,6 +2301,10 @@ async function importarCarteira(J, msg) {
   return `Pronto. Clientes: ${cont.cn} novos, ${cont.cu} completados. Partes: ${cont.pn} novas. Processos: ${cont.prn} novos, ${cont.pru} completados. Vínculos de partes: ${cont.lig}. Os andamentos de cada processo ativo vão chegando do CNJ ao longo do dia.`;
 }
 
+document.addEventListener('click', async e => {
+  const o = e.target.closest('[data-olho]'); if (o) { const i = $(o.dataset.olho); i.type = i.type === 'password' ? 'text' : 'password'; return; }
+  const c = e.target.closest('[data-copiasenha]'); if (c) { const v = $(c.dataset.copiasenha).value; if (!v) return; try { await navigator.clipboard.writeText(v); aviso('Senha copiada.'); } catch { aviso('Não foi possível copiar.', true); } }
+});
 $('abreMenu').addEventListener('click', () => document.body.classList.add('menu-aberto'));
 $('veu').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
 
