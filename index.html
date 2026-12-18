@@ -113,6 +113,12 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 .salvarbar{position:sticky;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--linha);padding:12px 0;margin-top:20px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .salvarbar div{display:flex;gap:10px;flex-wrap:wrap}
 .selos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+.cartaoFicha{border:1px solid var(--linha);background:#fff;border-radius:14px;padding:16px 18px;margin:0 0 14px;max-width:980px}
+.cfTopo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cfTopo h2{font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:#555;margin:0}
+.cfTexto{border:1px solid var(--linha);border-radius:10px;padding:14px 16px;line-height:1.6;font-size:16px;background:#fcfbf8}
+.cfChave{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--linha);border-radius:10px;padding:12px 14px;background:#fcfbf8}
+.cfChave b{letter-spacing:3px;font-size:17px}
 .conflitos{border:1px solid #e8d9a8;background:#fffbea;border-radius:10px;padding:12px 14px;margin-bottom:16px}
 .conflitos .lin{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid #efe4bd;padding:8px 0}
 .conflitos .lin:first-of-type{border-top:0}
@@ -143,6 +149,8 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 .cartao{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .cartao.alta{border-left:4px solid var(--verm)}
 .cartao .mv{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.cartao .mv .ok{background:#e7f2e9;border-color:#9cc8a4;color:#24603a;font-weight:700}
+.cartao.feito b{text-decoration:line-through;color:#777}
 .dia{margin-bottom:16px}.dia h3{font-size:15px;margin:0 0 6px;color:var(--ouro2);text-transform:capitalize}
 .hist{display:grid;gap:8px;margin-top:10px}
 .hist .n{background:var(--bege);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
@@ -187,7 +195,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 13)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 14)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -219,6 +227,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
   <div class="ferr">
     <div><label for="tfResp">Responsável</label><select id="tfResp"></select></div>
     <div><label for="tfBusca">Buscar</label><input id="tfBusca" type="search"></div>
+    <label style="align-self:end;display:flex;align-items:center;gap:8px;padding-bottom:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="tfFeitas" style="width:18px;height:18px;margin:0"><span id="tfFeitasRot">Mostrar concluídas</span></label>
     <button class="pri" id="tfNova">Nova tarefa</button>
   </div>
   <div class="quadro" id="tfQuadro"></div>
@@ -485,7 +494,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 <dialog id="dTar"><form method="dialog" id="fTar">
   <h3 id="dTarTit">Tarefa</h3>
   <div class="grade" id="tarCampos"></div>
-  <div class="rodape"><button type="button" class="perigo" id="tarExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+  <div class="rodape"><button type="button" class="perigo" id="tarExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button type="button" id="tarConcluir" style="background:#e7f2e9;border-color:#9cc8a4;color:#24603a;font-weight:700">✓ Concluída</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 <dialog id="dAten"><form method="dialog" id="fAten">
   <h3 id="dAtenTit">Atendimento</h3>
@@ -499,6 +508,16 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="ferr"><div><label for="etNome">Nova etiqueta</label><input id="etNome" placeholder="Ex.: FASE:5_JUDICIAL"></div><div style="flex:0 0 90px"><label for="etCor">Cor</label><input id="etCor" type="color" value="#8B7A3E" style="height:44px;padding:4px"></div><button type="button" class="pri" id="etCriar">Criar</button></div>
   <div id="etLista"></div>
   <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button></div></div>
+</form></dialog>
+<dialog id="dLerDocs"><form method="dialog">
+  <h3>Ler documentos do cliente</h3>
+  <p class="nota" style="font-size:14px">Escolha as fotos ou PDFs do <b>RG/CNH</b>, <b>procuração</b>, <b>contrato</b>, <b>comprovante de residência</b>, extrato do INSS etc. O site lê os documentos aqui mesmo no seu computador (nada é enviado para fora) e preenche <b>só os campos vazios</b>. O que for diferente do cadastro aparece para você decidir. Sempre confira antes de salvar.</p>
+  <label for="ldArq">Documentos (pode escolher vários de uma vez)</label>
+  <input type="file" id="ldArq" multiple accept="image/*,.pdf,application/pdf">
+  <div class="chk" id="ldGuardarBox" style="margin-top:10px"><input type="checkbox" id="ldGuardar"><label for="ldGuardar">Guardar também os arquivos na aba Documentos do cliente (pasta “Documentos pessoais”)</label></div>
+  <p class="meta" style="margin:10px 0 0">Dica: foto reta, com boa luz, sem reflexo e com o documento ocupando a tela toda. PDF digital (gerado no computador) é lido com mais precisão.</p>
+  <p id="ldStatus" style="font-weight:600;margin:10px 0 0"></p><div id="ldTexto"></div>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri" id="ldIr">Ler e preencher</button></div></div>
 </form></dialog>
 <dialog id="dImp"><form method="dialog" id="fImp">
   <h3>Importar dados do Claude</h3>
@@ -1275,12 +1294,12 @@ function abrirCliente(id) {
   clienteAtual = id;
   const c = id === 'novo' ? null : cliPorId(id);
   if (id !== 'novo' && !c) { $('cTitulo').textContent = 'Cliente não encontrado'; $('fCliente').innerHTML = ''; return; }
-  $('fCliente').innerHTML = CAMPOS_CLIENTE.map(([sec, cs]) => `<h2 class="sec">${esc(sec)}</h2><div class="grade">${cs.map(campoHtml).join('')}</div>`).join('') +
-    `<div class="salvarbar"><button type="button" class="perigo ${c ? '' : 'oculto'}" id="cliExcluir">Excluir cliente</button><div><button type="button" id="cliImportar2">Completar com dados do Claude</button><button class="pri" id="cliSalvar">Salvar cadastro</button></div></div>`;
+  $('fCliente').innerHTML = '<div id="cFichaTopo"></div>' + CAMPOS_CLIENTE.map(([sec, cs]) => `<h2 class="sec">${esc(sec)}</h2><div class="grade">${cs.map(campoHtml).join('')}</div>`).join('') +
+    `<div class="salvarbar"><button type="button" class="perigo ${c ? '' : 'oculto'}" id="cliExcluir">Excluir cliente</button><div><button type="button" data-lerdocs="1">📷 Ler documentos do cliente</button><button type="button" id="cliImportar2">Completar com dados do Claude</button><button class="pri" id="cliSalvar">Salvar cadastro</button></div></div>`;
   LISTA_CAMPOS.forEach(f => porCampo(f, c ? c[f[0]] : (f[0] === 'nacionalidade' ? 'brasileira' : undefined)));
   if (!c && !$('c_responsavel_id').value && dados.advs[0]) $('c_responsavel_id').value = dados.advs[0].id;
   $('cTitulo').textContent = c ? c.nome : 'Novo cliente';
-  selos(c);
+  selos(c); rFichaTopo(c);
   cliPicker = criarPicker($('cTags'), c ? etsDe('c', 'cliente_id', c.id) : [], c ? ids => salvarEtsCliente(c, ids) : null);
   $('c_situacao').addEventListener('change', () => {
     const v = $('c_situacao').value, A = etPorNomeExato('STATUS:ATIVO'), I = etPorNomeExato('STATUS:INATIVO');
@@ -1412,7 +1431,7 @@ $('fImp').addEventListener('submit', e => {
   const destino = '#cliente-' + (existe ? existe.id : 'novo');
   if (location.hash === destino) rota(); else location.hash = destino;
 });
-function aplicarImport(d) {
+function aplicarImport(d, origem = 'Dados do Claude aplicados ao formulário', avisosExtra = []) {
   const preenchidos = [], conflitos = [];
   for (const f of LISTA_CAMPOS) {
     const col = f[0]; if (!(col in d)) continue;
@@ -1422,9 +1441,10 @@ function aplicarImport(d) {
     else if (String(atual).toLowerCase() !== String(novo).toLowerCase() && !(f[2] === 'bool')) conflitos.push([f, atual, novo]);
   }
   const box = $('cConflitos');
-  box.innerHTML = `<div class="conflitos"><b>Dados do Claude aplicados ao formulário.</b> ${preenchidos.length} campo(s) preenchido(s)${preenchidos.length ? ': ' + esc(preenchidos.join(', ')) : ''}. Confira e clique em <b>Salvar cadastro</b>.` +
+  box.innerHTML = `<div class="conflitos"><b>${esc(origem)}.</b> ${preenchidos.length} campo(s) preenchido(s)${preenchidos.length ? ': ' + esc(preenchidos.join(', ')) : ''}. Confira e clique em <b>Salvar cadastro</b> (no fim da página).` +
+    (avisosExtra.length ? `<ul style="margin:8px 0 0;padding-left:20px">${avisosExtra.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
     (conflitos.length ? `<p style="margin:10px 0 4px"><b>${conflitos.length} diferença(s)</b> entre o cadastro e os documentos (o valor atual foi mantido):</p>` +
-      conflitos.map(([f, a, n], i) => `<div class="lin"><span><b>${esc(f[1])}</b><br><span class="meta">Atual: ${esc(a)} · Documento: ${esc(n)}</span></span><button type="button" class="min" data-conf="${i}">Usar o do documento</button></div>`).join('') : '') + '</div>';
+      conflitos.map(([f, a, n], i) => `<div class="lin"><span><b>${esc(f[1])}</b><br><span class="meta">Atual: ${esc(f[2] === 'date' ? fmt(a) : a)} · Documento: ${esc(f[2] === 'date' ? fmt(n) : n)}</span></span><button type="button" class="min" data-conf="${i}">Usar o do documento</button></div>`).join('') : '') + '</div>';
   box.querySelectorAll('[data-conf]').forEach(b => b.addEventListener('click', () => { const [f, , n] = conflitos[b.dataset.conf]; porCampo(f, n); b.textContent = 'Aplicado'; b.disabled = true; }));
   box.scrollIntoView({ block: 'start' });
 }
@@ -1885,28 +1905,32 @@ $('compExcluir').addEventListener('click', async e => { if (!confirmar2(e.target
 function depois() { if (location.hash.startsWith('#cliente-')) { rCliAgenda(); rCliHist(); } else rota(); }
 
 // ===== Tarefas =====
-const COLS = [['a_fazer', 'A fazer'], ['fazendo', 'Fazendo'], ['aguardando', 'Aguardando (cliente/terceiro)'], ['feito', 'Feito']];
+const COLS = [['a_fazer', 'A fazer'], ['fazendo', 'Fazendo'], ['aguardando', 'Aguardando (cliente/terceiro)'], ['feito', 'Concluídas']];
 function cartaoTar(t, mover = true) {
   const i = COLS.findIndex(c => c[0] === t.situacao), f = t.vencimento ? faltam(t.vencimento) : null;
   const c = cliPorId(t.cliente_id), p = procPorId(t.processo_id), r = dados.advs.find(a => a.id === t.responsavel_id);
-  return `<div class="cartao ${t.prioridade === 'alta' ? 'alta' : ''}" data-tar="${esc(t.id)}"><b>${esc(t.titulo)}</b>
+  return `<div class="cartao ${t.prioridade === 'alta' ? 'alta' : ''} ${t.situacao === 'feito' ? 'feito' : ''}" data-tar="${esc(t.id)}"><b>${esc(t.titulo)}</b>
     <div class="meta">${[t.vencimento ? (f < 0 && t.situacao !== 'feito' ? `<span style="color:var(--verm);font-weight:700">venceu ${esc(fmt(t.vencimento))}</span>` : 'até ' + esc(fmt(t.vencimento))) : '', c ? esc(c.nome) : '', p ? esc(numProc(p)) : '', r ? esc(r.nome.split(' ')[0]) : ''].filter(Boolean).join(' · ')}</div>
-    ${mover ? `<div class="mv">${i > 0 ? `<button type="button" class="min" data-mover="${esc(t.id)}" data-para="${COLS[i - 1][0]}" aria-label="Voltar">←</button>` : ''}${i < 3 ? `<button type="button" class="min" data-mover="${esc(t.id)}" data-para="${COLS[i + 1][0]}">${i === 2 ? 'Concluir ✓' : '→'}</button>` : ''}</div>` : ''}</div>`;
+    ${mover ? `<div class="mv">${i === 3 ? `<button type="button" class="min" data-mover="${esc(t.id)}" data-para="a_fazer" title="Voltar para A fazer">↺ Reabrir</button><span class="meta" style="align-self:center">concluída ${t.concluida_em ? esc(fmt(t.concluida_em.slice(0, 10))) : ''}</span>` : `${i > 0 ? `<button type="button" class="min" data-mover="${esc(t.id)}" data-para="${COLS[i - 1][0]}" title="Coluna anterior">←</button>` : ''}${i < 2 ? `<button type="button" class="min" data-mover="${esc(t.id)}" data-para="${COLS[i + 1][0]}" title="Próxima coluna">→</button>` : ''}<button type="button" class="min ok" data-mover="${esc(t.id)}" data-para="feito" title="Marcar como concluída (sai das pendentes)">✓ Concluída</button>`}</div>` : ''}</div>`;
 }
 function rTarefas() {
   const sel = $('tfResp').value; $('tfResp').innerHTML = '<option value="">Todos</option>' + dados.advs.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.nome)}</option>`).join('');
   const r = $('tfResp').value, q = semAcento($('tfBusca').value);
   const l = dados.tarefas.filter(t => (!r || t.responsavel_id === r) && (!q || semAcento([t.titulo, t.descricao, cliPorId(t.cliente_id)?.nome].join(' ')).includes(q)));
   const ordT = (a, b) => (a.prioridade === 'alta' ? 0 : 1) - (b.prioridade === 'alta' ? 0 : 1) || String(a.vencimento || '9').localeCompare(String(b.vencimento || '9'));
-  $('tfQuadro').innerHTML = COLS.map(([k, n]) => { let ts = l.filter(t => t.situacao === k).sort(ordT); if (k === 'feito') ts = ts.slice(0, 30);
+  const verFeitas = $('tfFeitas').checked, nFeitas = l.filter(t => t.situacao === 'feito').length;
+  $('tfFeitasRot').textContent = `Mostrar concluídas (${nFeitas})`;
+  $('tfQuadro').style.gridTemplateColumns = `repeat(${verFeitas ? 4 : 3},minmax(220px,1fr))`;
+  $('tfQuadro').innerHTML = COLS.filter(([k]) => verFeitas || k !== 'feito').map(([k, n]) => { let ts = l.filter(t => t.situacao === k).sort(ordT); if (k === 'feito') ts = ts.slice(0, 30);
     return `<div class="coluna"><h3>${esc(n)}<span class="meta">${l.filter(t => t.situacao === k).length}</span></h3>${ts.map(t => cartaoTar(t)).join('') || '<div class="meta" style="padding:4px">—</div>'}</div>`; }).join('');
 }
-$('tfResp').addEventListener('change', rTarefas); $('tfBusca').addEventListener('input', rTarefas);
+$('tfResp').addEventListener('change', rTarefas); $('tfBusca').addEventListener('input', rTarefas); $('tfFeitas').addEventListener('change', rTarefas);
 $('tfNova').addEventListener('click', () => abrirTar(null));
 async function moverTarefa(id, para) {
   const upd = { situacao: para, concluida_em: para === 'feito' ? new Date().toISOString() : null };
   const { error } = await sb.from('tarefas').update(upd).eq('id', id); if (error) return falhou(error);
   Object.assign(dados.tarefas.find(t => t.id === id), upd); location.hash.startsWith('#cliente-') ? rCliAgenda() : rota();
+  if (para === 'feito') aviso('Tarefa concluída. Ela saiu das pendentes (para ver ou reabrir, marque “Mostrar concluídas”).');
 }
 const CAMPOS_TAR = [
   ['titulo', 'Tarefa', 'text', 'inteira'], ['situacao', 'Coluna', 'sel', COLS], ['prioridade', 'Prioridade', 'sel', [['normal', 'Normal'], ['alta', 'Alta'], ['baixa', 'Baixa']]],
@@ -1918,7 +1942,7 @@ function abrirTar(t, base = {}) {
   $('dTarTit').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
   montarForm($('tarCampos'), CAMPOS_TAR, 't_', v); $('t_responsavel_id').value = v.responsavel_id || '';
   $('t_cliente_id').addEventListener('change', () => { $('t_processo_id').innerHTML = opcoesProc(null, $('t_cliente_id').value || null); });
-  $('tarExcluir').classList.toggle('oculto', !t); $('dTar').showModal();
+  $('tarExcluir').classList.toggle('oculto', !t); $('tarConcluir').classList.toggle('oculto', v.situacao === 'feito'); $('dTar').showModal();
 }
 $('fTar').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value === 'cancel') return; e.preventDefault();
@@ -1926,13 +1950,16 @@ $('fTar').addEventListener('submit', async e => {
   if (!reg.cliente_id && reg.processo_id) reg.cliente_id = procPorId(reg.processo_id)?.cliente_id || null;
   reg.concluida_em = reg.situacao === 'feito' ? (dados.tarefas.find(x => x.id === editando.tar)?.concluida_em || new Date().toISOString()) : null;
   const { error } = await (editando.tar ? sb.from('tarefas').update(reg).eq('id', editando.tar) : sb.from('tarefas').insert(reg)); if (error) return falhou(error);
-  $('dTar').close(); aviso('Tarefa salva.'); await carregarTudo(); depois();
+  $('dTar').close(); aviso(reg.situacao === 'feito' ? 'Tarefa concluída. Ela saiu das pendentes.' : 'Tarefa salva.'); await carregarTudo(); depois();
 });
+$('tarConcluir').addEventListener('click', () => { $('t_situacao').value = 'feito'; $('fTar').requestSubmit(); });
 $('tarExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; const { error } = await sb.from('tarefas').delete().eq('id', editando.tar); if (error) return falhou(error); $('dTar').close(); await carregarTudo(); depois(); });
 function rCliAgenda() {
   const c = clienteAtual;
   $('cComps').innerHTML = listaAgenda(dados.comps.filter(x => x.cliente_id === c)) || '<div class="vazio">Nenhum compromisso.</div>';
-  $('cTars').innerHTML = dados.tarefas.filter(t => t.cliente_id === c).map(t => cartaoTar(t)).join('') || '<div class="vazio">Nenhuma tarefa.</div>';
+  const ts = dados.tarefas.filter(t => t.cliente_id === c), pend = ts.filter(t => t.situacao !== 'feito'), feitas = ts.filter(t => t.situacao === 'feito');
+  $('cTars').innerHTML = (pend.map(t => cartaoTar(t)).join('') || '<div class="vazio">Nenhuma tarefa pendente.</div>') +
+    (feitas.length ? `<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">Concluídas (${feitas.length})</summary>${feitas.map(t => cartaoTar(t)).join('')}</details>` : '');
 }
 $('cCompNovo').addEventListener('click', () => abrirComp(null, { cliente_id: clienteAtual }));
 $('cTarNova').addEventListener('click', () => abrirTar(null, { cliente_id: clienteAtual }));
@@ -2352,11 +2379,7 @@ const ADV = {
   juliana: 'JULIANA CARVALHO GOMES, brasileira, advogada, inscrita na OAB/DF sob o nº 36.561, com escritório na QR 414, Conjunto 05, Casa 01, Samambaia Norte, Brasília/DF',
   end: 'com escritório na Rua Sete de Setembro, 71, sala 1501, Centro, Rio de Janeiro/RJ, CEP 20.050-005, e-mail contato@yamane.adv.br'
 };
-function qualificacao(c) {
-  const doc = [c.rg ? `portador(a) da carteira de identidade nº ${c.rg}${c.rg_orgao ? ' ' + c.rg_orgao : ''}` : '', c.cpf ? `inscrito(a) no CPF sob o nº ${c.cpf}` : ''].filter(Boolean).join(', ');
-  const end = [c.logradouro && `${c.logradouro}${c.numero ? ', ' + c.numero : ''}${c.complemento ? ', ' + c.complemento : ''}`, c.bairro, c.cidade && `${c.cidade}${c.uf ? '/' + c.uf : ''}`, c.cep && 'CEP ' + c.cep].filter(Boolean).join(', ');
-  return [`<b>${esc((c.nome || '').toUpperCase())}</b>`, esc(c.nacionalidade || 'brasileiro(a)'), c.estado_civil && esc(c.estado_civil), c.profissao && esc(c.profissao), esc(doc), end && (c.logradouro ? 'residente e domiciliado(a) na ' : 'residente e domiciliado(a) em ') + esc(end), c.email && 'e-mail ' + esc(c.email)].filter(Boolean).join(', ');
-}
+function qualificacao(c) { return qualifTexto(c, true); }
 function documentoWord(titulo, corpo, comJuliana) {
   const cab = comJuliana ? 'VY &amp; JG ADVOCACIA' : 'VY ADVOCACIA';
   return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
@@ -2445,8 +2468,272 @@ document.addEventListener('click', e => {
 $('abreMenu').addEventListener('click', () => document.body.classList.add('menu-aberto'));
 $('veu').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
 
+// ===== Leitura automática de documentos (RG, CNH, CIN, procuração, contrato, comprovante) =====
+// Recebe o texto lido (OCR ou PDF) e devolve {dados, avisos}. Nada sai do computador.
+const EXT_ESCRITORIO = { cpfs: ['07609419710'], rgs: ['113882229'], ceps: ['20050005'], fones: ['21988066464', '6185642950', '61985642950'] };
+function extSemAc(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
+function extCpfOk(c) {
+  c = String(c).replace(/\D/g, ''); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (const t of [9, 10]) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+  return true;
+}
+function extData(d) {
+  const m = String(d).match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/); if (!m) return null;
+  const [, a, b, y] = m; if (+b < 1 || +b > 12 || +a < 1 || +a > 31 || +y < 1900 || +y > new Date().getFullYear()) return null;
+  return `${y}-${b.padStart(2, '0')}-${a.padStart(2, '0')}`;
+}
+function extNomeOk(n) {
+  n = String(n || '').replace(/\s+/g, ' ').trim();
+  if (!/^[A-Za-zÀ-ÿ' .]+$/.test(n)) return null;
+  const p = n.split(' ').filter(x => x.length > 1); if (p.length < 2 || n.length > 80) return null;
+  if (/\b(REPUBLICA|FEDERATIVA|BRASIL|CARTEIRA|IDENTIDADE|REGISTRO|NASCIMENTO|ASSINATURA|SECRETARIA|ESTADO|DETRAN|VALIDA|TERRITORIO|NACIONAL|DOCUMENTO|DATA|FILIACAO|NATURALIDADE|HABILITACAO|INSTITUTO|POLEGAR|ORGAO|EMISSOR|SEGURANCA|PUBLICA|GOVERNO|DIRETORIA|IDENTIFICACAO)\b/.test(extSemAc(n))) return null;
+  return n.toUpperCase() === n ? n.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, x => x.toLowerCase()) : n;
+}
+const EXT_TIPOS_LOG = '(?:RUA|R\\.|AVENIDA|AV\\.?|ESTRADA|ESTR\\.?|TRAVESSA|TV\\.?|ALAMEDA|AL\\.|PRACA|PCA\\.?|RODOVIA|ROD\\.|LARGO|BECO|CAMINHO|VIELA|LADEIRA|QUADRA|QD\\.?|SQN|SQS|SHIS|SHIN|QR|QN[A-Z]?|QS|QNM|QNN|QNO|QNP|CONJUNTO|COND\\.?|CONDOMINIO|VILA|SERVIDAO|PASSAGEM)';
+function extEndereco(linha) {
+  // "Rua Albino Vasconcelos, n. 154, apto 101" / "RUA ALBINO VASCONCELOS 154 AP 101"
+  let t = linha.replace(/\s+/g, ' ').trim().replace(/[,;]\s*$/, '');
+  const m = t.match(/^(.+?)(?:,\s*|\s+)(?:N[º°O.]*\s*|NUMERO\s*|N\.\s*)?(\d{1,6}[A-Z]?|S\/N|SN)\b[,\s\-]*(.*)$/i);
+  if (!m) return { logradouro: t };
+  let [, log, num, resto] = m;
+  const comp = resto.split(/,|\s-\s/)[0].trim();
+  return { logradouro: log.trim().replace(/,$/, ''), numero: num.toUpperCase() === 'SN' ? 'S/N' : num, complemento: /^(AP|APTO|APART|BL|BLOCO|CASA|FUNDOS|SALA|LOTE|LT|QD|CS|LJ|LOJA|COB|CONJ)/i.test(comp) ? comp : null };
+}
+function extQualificacao(txt) {
+  // Trecho típico: "FULANO DE TAL, brasileira, viúva, aposentada, portadora da carteira de identidade nº ..., inscrita no CPF ..., residente e domiciliada na Rua ..."
+  const m = txt.replace(/\s+/g, ' ').match(/(?:OUTORGANTE|CONTRATANTE|DECLARANTE|AUTOR[A]?|REQUERENTE)?\s*:?\s*([A-ZÀ-Ý][A-ZÀ-Ý' ]{5,80}),\s*(brasileir[oa](?:\(a\))?[\s\S]{20,700}?)(?:\.\s+(?=[A-ZÀ-Ý]{3,})|\.?$)/i);
+  if (!m) return null;
+  const partes = m[2].split(/,\s*/);
+  const q = { nome: m[1].trim(), partes, texto: m[2] };
+  return q;
+}
+function extrairDados(texto) {
+  const d = {}, av = [];
+  const T = String(texto || '').replace(/\r/g, '');
+  const LR = T.split('\n').map(x => x.trim()).filter(Boolean);
+  const L = T.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const U = L.map(extSemAc), TU = extSemAc(T), TU1 = TU.replace(/\s+/g, ' ');
+  const depois = (re, n = 1) => { for (let i = 0; i < U.length; i++) { const m = U[i].match(re); if (m) { const resto = L[i].slice(m.index + m[0].length).replace(/^[\s:.\-]+/, ''); const seg = [resto, ...L.slice(i + 1, i + 1 + n)].filter(Boolean); return seg; } } return null; };
+  // ---- CPF
+  const cpfs = [], rotul = []; for (const m of T.matchAll(/(?<![\d.])(\d{3})\s?[.,]?\s?(\d{3})\s?[.,]?\s?(\d{3})\s?[-–.\/]?\s?(\d{2})(?![\d])/g)) { const c = m[1] + m[2] + m[3] + m[4]; const antes = extSemAc(T.slice(Math.max(0, m.index - 25), m.index)); if (/REGISTRO|IDENTIDADE|\bRG\b|BENEFICIO|\bNB\b|NIT|PIS/.test(antes) && !/CPF/.test(antes)) continue; if (extCpfOk(c) && !EXT_ESCRITORIO.cpfs.includes(c) && !cpfs.includes(c)) { cpfs.push(c); if (/CPF/.test(antes)) rotul.push(c); } }
+  if (rotul.length) cpfs.splice(0, cpfs.length, ...rotul);
+  if (cpfs.length) { d.cpf = cpfs[0].replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); if (cpfs.length > 1) av.push(`Achei ${cpfs.length} CPFs diferentes nos documentos (${cpfs.map(c => c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')).join(', ')}). Usei o primeiro; confira.`); }
+  // ---- Qualificação (procuração, contrato, declaração, petição)
+  const q = extQualificacao(T);
+  if (q) {
+    const nq = extNomeOk(q.nome); if (nq) d.nome = nq;
+    const qt = extSemAc(q.texto);
+    if (/\bBRASILEIRA\b|\bPORTADORA\b|\bINSCRITA\b|\bDOMICILIADA\b|\bNASCIDA\b/.test(qt)) d.sexo = 'feminino'; else if (/\bBRASILEIRO\b(?!\(A\))|\bPORTADOR\b|\bINSCRITO\b(?!\(A\))|\bDOMICILIADO\b(?!\(A\))/.test(qt)) d.sexo = 'masculino';
+    const prof = q.partes.slice(1).find(p => p && !/^(solteir|casad|divorciad|separad|vi[uú]v|uni[aã]o|portador|inscrit|titular|nascid|residente|filh|domiciliad|RG|CPF|carteira|e-mail|natural)/i.test(p.trim()) && p.trim().split(' ').length <= 4 && /^[a-zà-ÿ ]+$/i.test(p.trim()));
+    if (prof) d.profissao = prof.trim().toLowerCase();
+    const end = q.texto.match(/residente e domiciliad[oa](?:\(a\))?\s+(?:na|no|à|a|em)\s+(.+?)(?:,\s*CEP|\s+CEP|,\s*e-?mail|,\s*telefone|\.\s|$)/i);
+    if (end) { const e = extEndereco(end[1].split(/,\s*(?=[A-ZÀ-Ý][a-zà-ÿ]+(?:\s[A-ZÀ-Ý][a-zà-ÿ]+)*\s*[\/-]\s*[A-Z]{2}\b)/)[0]); if (!/SETE DE SETEMBRO/i.test(e.logradouro)) Object.assign(d, Object.fromEntries(Object.entries(e).filter(([, v]) => v))); }
+    const fil = q.texto.match(/filh[oa](?:\(a\))?\s+de\s+([^,;]+?)\s+e\s+(?:de\s+)?([^,;]+?)(?:,|;|$)/i);
+    if (fil) { const p1 = extNomeOk(fil[1]), p2 = extNomeOk(fil[2]); if (p1) d.nome_pai = p1; if (p2) d.nome_mae = p2; }
+  }
+  // ---- Nome no documento de identidade (rótulo NOME)
+  if (!d.nome) { for (let i = 0; i < U.length; i++) { if (/^(NOME|NOME COMPLETO|NOME CIVIL|1 NOME|2 E 1 NOME E SOBRENOME)\b(?! SOCIAL| DA MAE| DO PAI)/.test(U[i])) { const corta = x => String(x || '').split(/\s{2,}|\s(?=(?:CPF|RG|DATA|NASC|SEXO|DOC|NAT|FILIA)\b)/i)[0]; const resto = corta(LR[i].replace(/^[^:]*?NOME[^:A-Za-zÀ-ÿ]*(?:COMPLETO|CIVIL)?\s*:?\s*/i, '')); const cand = extNomeOk(resto) || extNomeOk(corta(LR[i + 1])); if (cand) { d.nome = cand; break; } } } }
+  // ---- Data de nascimento
+  const dn = depois(/(DATA DE NASCIMENTO|DATA NASCIMENTO|NASCIMENTO|DATA NASC|DT\.? NASC|NASCID[OA](?:\(A\))? EM)/, 2);
+  if (dn) for (const s of dn) { const x = extData(s); if (x) { d.data_nascimento = x; break; } }
+  const dexp = depois(/(DATA DE EXPEDICAO|EXPEDICAO|DATA EMISSAO|DATA DE EMISSAO)/, 2);
+  if (dexp) for (const s of dexp) { const x = extData(s); if (x && x !== d.data_nascimento) { d.rg_expedicao = x; break; } }
+  // ---- RG
+  let rg = TU1.match(/DOC\.? IDENTIDADE[^0-9]{0,30}([0-9][0-9.\-\/]{4,14}[0-9X])/) || TU1.match(/(?:REGISTRO GERAL|CARTEIRA DE IDENTIDADE|IDENTIDADE|\bRG\b)\s*(?:N[º°O.]*|NUMERO)?\s*:?\s*(?:N[º°O.]*\s*)?([0-9][0-9.\-\/ ]{4,14}[0-9X])/);
+  if (rg) { const r = rg[1].replace(/\s+/g, ''); if (!EXT_ESCRITORIO.rgs.includes(r.replace(/\D/g, '')) && r.replace(/\D/g, '').length >= 5) d.rg = r; }
+  const org = TU1.match(/\b(DETRAN|SSP|IFP|SSPDS|SESP|SEJUSP|PC|PCDF|SDS|IIRGD|SESDEC|SSPDC|DGPC|IGP|SJS|SEDS|SJTC|SEJSP|POLITEC|DIC)\s*[\/\- ]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
+  if (org) { d.rg_orgao = org[1]; d.rg_uf = org[2]; }
+  // ---- Filiação (RG/CNH): normalmente pai e depois mãe
+  if (!d.nome_mae && !d.nome_pai) { const f = depois(/^FILIACAO\b/, 3); if (f) { const ns = f.map(extNomeOk).filter(Boolean).slice(0, 2); if (ns.length === 2) { d.nome_pai = ns[0]; d.nome_mae = ns[1]; av.push('Filiação lida do documento: coloquei o 1º nome como pai e o 2º como mãe. Confira se ficaram nos campos certos.'); } else if (ns.length === 1) { d.nome_mae = ns[0]; av.push('Só achei um nome na filiação; coloquei como mãe. Confira.'); } } }
+  // ---- Naturalidade
+  const nat = (() => { const i = U.findIndex(u => /^(NATURALIDADE|LOCAL DE NASCIMENTO)\b/.test(u)); if (i < 0) return null; return [LR[i].replace(/^.*?(NATURALIDADE|LOCAL DE NASCIMENTO)\s*:?/i, ''), LR[i + 1]].filter(Boolean); })();
+  if (nat) for (let s of nat) { s = s.split(/\s{2,}/)[0].replace(/\s*\d{1,2}\/\d{1,2}\/\d{2,4}.*$/, '').trim(); const m = s.match(/^([A-Za-zÀ-ÿ' ]{3,40}?)\s*[\/\-,]?\s*\(?\b([A-Z]{2})\)?$/); if (m) { d.naturalidade = extNomeOk(m[1] + ' X')?.replace(/ X$/, '') || m[1].trim(); d.naturalidade_uf = m[2]; break; } }
+  if (!d.sexo) { const sx = TU1.match(/\bSEXO\s*:?\s*(F|M|FEMININO|MASCULINO)\b/); if (sx) d.sexo = sx[1][0] === 'F' ? 'feminino' : 'masculino'; }
+  // ---- Estado civil
+  const ec = TU1.match(/\b(SOLTEIR[OA]|CASAD[OA]|DIVORCIAD[OA]|SEPARAD[OA]|VIUV[OA]|UNIAO ESTAVEL)\b/);
+  if (ec) d.estado_civil = { S: 'solteiro(a)', C: 'casado(a)', D: 'divorciado(a)', V: 'viúvo(a)', U: 'união estável' }[ec[1][0]] || (ec[1].startsWith('SEP') ? 'separado(a)' : null);
+  if (ec && ec[1].startsWith('SEP')) d.estado_civil = 'separado(a)';
+  // ---- CEP e endereço (comprovante de residência)
+  const ceps = [...TU1.matchAll(/(?:CEP\s*:?\s*)?\b(\d{2})\.?(\d{3})\s?-\s?(\d{3})\b/g)].map(m => m[1] + m[2] + m[3]).filter(c => !EXT_ESCRITORIO.ceps.includes(c));
+  const cepRot = TU1.match(/CEP\s*:?\s*(\d{2})\.?(\d{3})\s?-?\s?(\d{3})\b/g)?.map(x => x.replace(/\D/g, '')).filter(c => !EXT_ESCRITORIO.ceps.includes(c));
+  const cep = (cepRot && cepRot[0]) || ceps[0]; if (cep) d.cep = cep.slice(0, 5) + '-' + cep.slice(5);
+  if (!d.logradouro) { const re = new RegExp('^' + EXT_TIPOS_LOG + '\\s+[A-Z0-9]', ''); const i = U.findIndex(u => re.test(u) && !/SETE DE SETEMBRO/.test(u)); if (i >= 0) { const e = extEndereco(L[i].replace(/\bCEP.*$/i, '')); Object.assign(d, Object.fromEntries(Object.entries(e).filter(([, v]) => v))); } }
+  if (d.logradouro) d.logradouro = d.logradouro.toUpperCase() === d.logradouro ? d.logradouro.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, x => x.toLowerCase()) : d.logradouro;
+  // ---- Contato
+  const em = [...T.matchAll(/[\w.+\-]+@[\w\-]+\.[\w.\-]+/g)].map(m => m[0].toLowerCase().replace(/\.+$/, '')).find(e => !/yamane|vyadvoc|@(?:inss|gov|caixa|bb|itau|bradesco|santander)/.test(e)); if (em) d.email = em;
+  for (let i = 0; i < U.length; i++) if (/\b(TEL|TELEFONE|CEL|CELULAR|FONE|WHATSAPP)\b/.test(U[i])) { const m = L[i].match(/\(?(\d{2})\)?\s?(9?\d{4})[\s\-.]?(\d{4})\b/); if (m && !EXT_ESCRITORIO.fones.includes(m[1] + m[2] + m[3]) && !/^0800|^4004|^3003/.test(m[0].replace(/\D/g, ''))) { d.telefone = `(${m[1]}) ${m[2]}-${m[3]}`; break; } }
+  // ---- Benefício, NIT, CNH, título
+  const nb = TU1.match(/\b(?:NB|N[º°O]?\.?\s*(?:DO\s+)?BENEFICIO|NUMERO DO BENEFICIO|BENEFICIO\s*(?:N[º°O]?\.?)?)\s*:?\s*(\d{3}[.\s]?\d{3}[.\s]?\d{3}[\-.\s]?\d)\b/);
+  if (nb) { const n = nb[1].replace(/\D/g, ''); d.beneficio_nb = n.replace(/(\d{3})(\d{3})(\d{3})(\d)/, '$1.$2.$3-$4'); }
+  const esp = TU1.match(/\bESPECIE\s*:?\s*(\d{2})\b/); if (esp) d.beneficio_especie = esp[1];
+  const nit = TU1.match(/\b(?:NIT|PIS|PASEP|NIS|PIS\/PASEP)\b[^\d]{0,15}(\d{3}[.\s]?\d{5}[.\s]?\d{2}[\-.\s]?\d)\b/); if (nit) d.nit_pis = nit[1].replace(/\D/g, '').replace(/(\d{3})(\d{5})(\d{2})(\d)/, '$1.$2.$3-$4');
+  if (/CARTEIRA NACIONAL DE HABILITACAO|HABILITACAO/.test(TU1)) { const c = TU1.match(/N[º°O]?\s*REGISTRO\s*:?\s*(\d{9,11})\b/); if (c) d.cnh = c[1]; }
+  const tit = TU1.match(/TITULO(?: DE)? ELEITOR[^\d]{0,20}(\d{4}\s?\d{4}\s?\d{4})\b/); if (tit) d.titulo_eleitor = tit[1].replace(/\s/g, '');
+  if (d.rg && d.cpf && d.rg.replace(/\D/g, '') === d.cpf.replace(/\D/g, '')) av.push('O número do RG é igual ao CPF (Carteira de Identidade Nacional nova). Mantive assim.');
+  return { dados: d, avisos: av };
+}
+
+// ===== Ficha do cliente: qualificação completa e chave de segurança =====
+function qualifTexto(c, html = false) {
+  const f = c.sexo === 'feminino', m = c.sexo === 'masculino';
+  const g = (mas, fem) => f ? fem : m ? mas : mas + '(a)';
+  const e = html ? esc : (x => String(x ?? ''));
+  const nac = /^brasileir/i.test(c.nacionalidade || 'brasileir') ? g('brasileiro', 'brasileira') : String(c.nacionalidade).toLowerCase();
+  const ec = c.estado_civil ? (c.estado_civil === 'união estável' ? 'em união estável' : c.estado_civil.replace('(a)', '').replace(/o$/, f ? 'a' : 'o') + (f || m ? '' : '(a)')) : '';
+  const nasc = c.data_nascimento ? `${g('nascido', 'nascida')} em ${fmt(c.data_nascimento)}` : '';
+  const fil = (c.nome_pai || c.nome_mae) ? `${g('filho', 'filha')} de ${[c.nome_pai, c.nome_mae].filter(Boolean).join(' e de ')}` : '';
+  const rg = c.rg ? `${g('portador', 'portadora')} da carteira de identidade nº ${c.rg}${c.rg_orgao ? `, expedida pelo ${c.rg_orgao}${c.rg_uf ? '/' + c.rg_uf : ''}` : ''}` : '';
+  const cpf = c.cpf ? `${g('inscrito', 'inscrita')} no CPF sob o nº ${c.cpf}` : '';
+  const tipoMasc = /^(largo|beco|caminho|condom|conjunto|loteamento|setor|s[ií]tio|ramal|parque|quadra|lote)/i.test(c.logradouro || '');
+  const end = [c.logradouro && `${c.logradouro}${c.numero ? ', nº ' + c.numero : ''}${c.complemento ? ', ' + c.complemento : ''}`, c.bairro, c.cidade && `${c.cidade}${c.uf ? '/' + c.uf : ''}`, c.cep && 'CEP ' + c.cep].filter(Boolean).join(', ');
+  const res = end ? `${g('residente e domiciliado', 'residente e domiciliada')} ${c.logradouro ? (tipoMasc ? 'no' : 'na') : 'em'} ${end}` : '';
+  const rep = c.representante_nome ? `neste ato ${g('representado', 'representada')} por ${c.representante_nome}${c.representante_parentesco ? ', ' + c.representante_parentesco : ''}${c.representante_cpf ? ', CPF nº ' + c.representante_cpf : ''}` : '';
+  const nome = html ? `<b>${esc((c.nome || '').toUpperCase())}</b>` : (c.nome || '').toUpperCase();
+  return [nome, ...[nac, ec, c.profissao && c.profissao.toLowerCase(), nasc, fil, rg, cpf, res, c.email && 'e-mail ' + c.email, rep].filter(Boolean).map(e)].join(', ');
+}
+function faltamQualif(c) {
+  return [['cpf', 'CPF'], ['rg', 'RG'], ['data_nascimento', 'nascimento'], ['estado_civil', 'estado civil'], ['profissao', 'profissão'], ['sexo', 'sexo'], ['logradouro', 'endereço'], ['cep', 'CEP'], ['cidade', 'cidade']].filter(([k]) => !c[k]).map(([, n]) => n);
+}
+const temJuliana = c => /juliana/i.test((c.parceria || '') + ' ' + (dados.advs.find(a => a.id === c.responsavel_id)?.nome || ''));
+function msgChave(c) {
+  const pn = (c.nome || '').split(' ')[0]; const p = (c.palavra_chave || '').toUpperCase();
+  return `Olá, ${pn}! Aqui é do escritório VY Advocacia, do Dr. Vítor Yamane${temJuliana(c) ? ' e da Dra. Juliana Gomes' : ''}.
+
+Para a sua segurança, você tem uma *PALAVRA SECRETA*: *${p}*
+
+✅ Sempre que alguém falar com você em nome do escritório, essa pessoa vai dizer a sua palavra secreta.
+❌ Se a pessoa NÃO souber a palavra, ela NÃO é do escritório. Não passe seus dados e não faça nenhum pagamento.
+❌ O escritório nunca pede dinheiro para liberar valores de processo.
+
+📞 Nossos únicos números:
+(21) 98806-6464 – Dr. Vítor${temJuliana(c) ? '\n(61) 8564-2950 – Dra. Juliana' : ''}
+
+Guarde esta mensagem e não conte a palavra para ninguém.`;
+}
+function rFichaTopo(c) {
+  const box = $('cFichaTopo'); if (!box) return; if (!c) { box.innerHTML = ''; return; }
+  const falta = faltamQualif(c), p = (c.palavra_chave || '').toUpperCase();
+  box.innerHTML = `<div class="cartaoFicha"><div class="cfTopo"><h2>📜 Qualificação completa</h2><button type="button" class="min" id="cfCopiarQ">📋 Copiar</button></div>
+    <div class="cfTexto" id="cfQualif">${qualifTexto(c, true)}</div>
+    <div class="meta" style="margin-top:8px">Gerada automaticamente a partir do cadastro — atualize os dados para alterá-la.${falta.length ? ` <b style="color:var(--verm)">Faltam: ${esc(falta.join(', '))}.</b> <button type="button" class="min" data-lerdocs="1">📷 Ler documentos para completar</button>` : ''}</div></div>
+  <div class="cartaoFicha"><div class="cfTopo"><h2>🛡️ Chave de segurança</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${p ? `<button type="button" class="min" id="cfCopiarMsg">📋 Copiar mensagem</button><button type="button" class="min" id="cfZap" ${c.telefone ? '' : 'disabled title="Cadastre o WhatsApp do cliente"'}>💬 Enviar pelo WhatsApp</button><button type="button" class="min" id="cfImprimir">🖨️ Orientação impressa</button>` : ''}</div></div>
+    <div class="cfChave">${p ? `<span>Chave de segurança</span><b id="cfPal" data-p="${esc(p)}">••••••</b><button type="button" class="min" id="cfOlho" title="Mostrar ou esconder">👁</button><button type="button" class="min" id="cfCopiarP" title="Copiar só a palavra">📋</button>` : '<span>Este cliente ainda não tem palavra de segurança.</span>'}<button type="button" class="min" id="cfGerar" style="margin-left:auto">↻ ${p ? 'Gerar nova chave' : 'Gerar chave'}</button></div>
+    <div class="meta" style="margin-top:8px">Mande a mensagem pelo WhatsApp ou entregue a orientação impressa. O cliente pede a chave quando desconfiar de um contato em nome do escritório.</div></div>`;
+  $('cfCopiarQ').onclick = () => copiarRico(qualifTexto(c, true), qualifTexto(c), 'Qualificação copiada. Cole na petição com Ctrl + V.');
+  if (!p) { $('cfGerar').onclick = () => gravarChave(c); return; }
+  $('cfOlho').onclick = () => { const b = $('cfPal'); b.textContent = b.textContent === p ? '••••••' : p; };
+  $('cfCopiarP').onclick = () => copiar(p, 'Palavra copiada.');
+  $('cfCopiarMsg').onclick = () => copiar(msgChave(c), 'Mensagem copiada. Cole no WhatsApp do cliente.');
+  $('cfZap').onclick = () => window.open(`https://wa.me/55${so(c.telefone).replace(/^55(?=\d{10,11}$)/, '')}?text=${encodeURIComponent(msgChave(c))}`, '_blank', 'noopener');
+  $('cfImprimir').onclick = () => imprimirOrientacao(c);
+  $('cfGerar').onclick = e => { if (confirmar2(e.target, 'Clique de novo: a chave antiga deixa de valer', '↻ Gerar nova chave')) gravarChave(c); };
+}
+async function copiarRico(html, texto, msg) {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texto], { type: 'text/plain' }) })]); aviso(msg); }
+  catch { copiar(texto, msg); }
+}
+async function gravarChave(c) {
+  const p = gerarPalavra();
+  const { data, error } = await sb.from('clientes').update({ palavra_chave: p }).eq('id', c.id).select('atualizado_em'); if (error) return falhou(error);
+  c.palavra_chave = p; if (data?.[0]) c.atualizado_em = data[0].atualizado_em; if ($('c_palavra_chave')) $('c_palavra_chave').value = p;
+  rFichaTopo(c); selos(c); aviso('Nova chave gravada: ' + p + '. Avise o cliente pelo WhatsApp ou pela orientação impressa.');
+}
+function imprimirOrientacao(c) {
+  const w = window.open('', '_blank'); if (!w) return aviso('O navegador bloqueou a janela. Permita pop-ups para este site.', true);
+  const p = esc((c.palavra_chave || '').toUpperCase());
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orientação de segurança - ${esc(c.nome)}</title><style>
+  @page{size:A4;margin:2cm}body{font-family:Georgia,'Times New Roman',serif;font-size:17pt;line-height:1.45;color:#222;max-width:17cm;margin:auto}
+  .cab{text-align:center;color:#8B7A3E;font-size:24pt;font-weight:bold;letter-spacing:2pt;margin:0}.end{text-align:center;color:#777;font-size:10pt;border-bottom:2px solid #8B7A3E;padding-bottom:8px;margin:2px 0 22px}
+  h1{font-size:20pt;text-align:center;margin:0 0 18px}.pal{border:3px solid #8B7A3E;background:#F2F1EC;border-radius:12px;text-align:center;padding:16px;margin:18px 0}
+  .pal span{display:block;font-size:13pt;color:#555}.pal b{font-size:34pt;letter-spacing:4pt}li{margin:8px 0}.tel{font-size:19pt;font-weight:bold}.ass{margin-top:30px;font-size:12pt;color:#555}</style></head><body>
+  <p class="cab">${temJuliana(c) ? 'VY &amp; JG ADVOCACIA' : 'VY ADVOCACIA'}</p><p class="end">Rua Sete de Setembro, 71, sala 1501, Centro, Rio de Janeiro/RJ</p>
+  <h1>Cuidado com o golpe do falso advogado</h1>
+  <p>${esc((c.nome || '').split(' ')[0])}, esta é a sua palavra secreta com o escritório:</p>
+  <div class="pal"><span>PALAVRA SECRETA</span><b>${p}</b></div>
+  <ul><li>Quem falar com você em nome do escritório <b>vai dizer esta palavra</b>.</li>
+  <li>Se a pessoa <b>não souber a palavra</b>, ela <b>não é do escritório</b>. Desligue e não passe seus dados.</li>
+  <li>O escritório <b>nunca pede dinheiro</b> para liberar valores de processo, alvarás ou custas por telefone ou mensagem.</li>
+  <li>Não conte a palavra para ninguém. Guarde este papel em lugar seguro.</li></ul>
+  <p>Nossos únicos números:</p><p class="tel">(21) 98806-6464 – Dr. Vítor${temJuliana(c) ? '<br>(61) 8564-2950 – Dra. Juliana' : ''}</p>
+  <p class="ass">Na dúvida, ligue para um desses números antes de fazer qualquer pagamento.</p>
+  <script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+
+// ===== Ler documentos do cliente (RG, CNH, procuração, comprovante...) e preencher o cadastro =====
+// A leitura é feita no próprio navegador: as imagens não são enviadas para nenhum serviço de fora.
+const LIBS_OCR = { tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', pdfw: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js' };
+const carregarJs = u => new Promise((ok, err) => { if (document.querySelector(`script[src="${u}"]`)) return ok(); const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => err(new Error('Não consegui baixar o leitor (' + u.split('/')[4] + '). Verifique a internet.')); document.head.appendChild(s); });
+let ocrWorker = null;
+async function ocrImagem(fonte, prog) {
+  await carregarJs(LIBS_OCR.tess);
+  if (!ocrWorker) { prog('Preparando o leitor (só na primeira vez demora um pouco)...'); ocrWorker = await Tesseract.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text') prog(`Lendo... ${Math.round(m.progress * 100)}%`); } }); }
+  // reduz fotos muito grandes e passa para tons de cinza
+  const img = fonte instanceof HTMLCanvasElement ? fonte : await createImageBitmap(fonte);
+  const k = Math.min(1, 2400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  const cx = cv.getContext('2d'); cx.filter = 'grayscale(1) contrast(1.25)'; cx.drawImage(img, 0, 0, cv.width, cv.height);
+  const { data } = await ocrWorker.recognize(cv); return data.text;
+}
+async function lerArquivo(f, prog) {
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+    await carregarJs(LIBS_OCR.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS_OCR.pdfw;
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; let tx = '';
+    for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
+      const pg = await pdf.getPage(i); const tc = await pg.getTextContent();
+      let t = ''; let y = null; for (const it of tc.items) { if (y !== null && Math.abs(it.transform[5] - y) > 3) t += '\n'; else if (y !== null) t += ' '; t += it.str; y = it.transform[5]; }
+      if (t.replace(/\s/g, '').length < 40) { prog(`${f.name}: página ${i} é imagem, lendo...`); const vp = pg.getViewport({ scale: 2.2 }); const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; t = await ocrImagem(cv, prog); }
+      tx += t + '\n';
+    }
+    return tx;
+  }
+  if (/heic|heif/i.test(f.type) || /\.hei[cf]$/i.test(f.name)) throw new Error(`${f.name}: foto em formato HEIC (iPhone). Envie em JPG ou PDF.`);
+  if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name)) return ocrImagem(f, prog);
+  if (/^text\//.test(f.type) || /\.txt$/i.test(f.name)) return f.text();
+  throw new Error(`${f.name}: formato não suportado (use foto JPG/PNG ou PDF).`);
+}
+function abrirLerDocs() {
+  $('ldArq').value = ''; $('ldStatus').textContent = ''; $('ldTexto').innerHTML = ''; $('ldIr').disabled = false;
+  const existe = clienteAtual && clienteAtual !== 'novo'; $('ldGuardarBox').classList.toggle('oculto', !existe); $('ldGuardar').checked = existe;
+  $('dLerDocs').showModal();
+}
+async function cepCompletar(d) {
+  if (!d.cep) return;
+  try { const j = await (await fetch(`https://viacep.com.br/ws/${so(d.cep)}/json/`)).json(); if (j.erro) return;
+    if (!d.logradouro && j.logradouro) d.logradouro = j.logradouro; d.bairro = d.bairro || j.bairro || undefined; d.cidade = d.cidade || j.localidade; d.uf = d.uf || j.uf;
+  } catch { /* sem internet para o CEP: segue sem */ }
+}
+$('ldIr').addEventListener('click', async () => {
+  const arqs = [...$('ldArq').files]; if (!arqs.length) return aviso('Escolha as fotos ou PDFs dos documentos.', true);
+  $('ldIr').disabled = true; const st = t => $('ldStatus').textContent = t; const tudo = {}, avisos = [], textos = [];
+  try {
+    for (const [i, f] of arqs.entries()) {
+      st(`Lendo ${i + 1} de ${arqs.length}: ${f.name}...`);
+      let tx = ''; try { tx = await lerArquivo(f, t => st(`${f.name} — ${t}`)); } catch (e) { avisos.push(e.message); continue; }
+      textos.push([f.name, tx]);
+      const { dados: d, avisos: a } = extrairDados(tx); avisos.push(...a.map(x => `${f.name}: ${x}`));
+      for (const [k, v] of Object.entries(d)) { if (v == null || v === '') continue; if (!(k in tudo)) tudo[k] = v; else if (String(tudo[k]).toLowerCase() !== String(v).toLowerCase()) avisos.push(`${LISTA_CAMPOS.find(x => x[0] === k)?.[1] || k}: “${tudo[k]}” num documento e “${v}” em ${f.name}. Ficou o primeiro.`); }
+    }
+    await cepCompletar(tudo);
+    for (const k of Object.keys(tudo)) if (tudo[k] === undefined) delete tudo[k];
+    if ($('ldGuardar').checked && clienteAtual && clienteAtual !== 'novo') {
+      st('Guardando os arquivos na aba Documentos...');
+      for (const f of arqs) { const limpo = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]/g, '').replace(/\s+/g, '_'); const caminho = `${clienteAtual}/${Date.now()}-${limpo}`;
+        const up = await sb.storage.from('documentos').upload(caminho, f, { contentType: f.type || 'application/octet-stream' }); if (up.error) { avisos.push(`${f.name}: não foi guardado (${up.error.message}).`); continue; }
+        await sb.from('documentos_clientes').insert({ cliente_id: clienteAtual, tipo: /procura/i.test(f.name) ? 'Procuração' : /comprov|resid|conta|light|enel|agua|água/i.test(f.name) ? 'Comprovante de residência' : /cnh|habilit/i.test(f.name) ? 'CNH' : /rg|identidade/i.test(f.name) ? 'RG' : 'Outro', nome: f.name, caminho, tamanho: f.size, pasta: 'Documentos pessoais' }); }
+    }
+    $('ldTexto').innerHTML = textos.map(([n, t]) => `<details><summary>Texto lido em ${esc(n)}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto">${esc(t.trim() || '(nada legível)')}</pre></details>`).join('');
+    if (!Object.keys(tudo).length) { st('Não consegui reconhecer dados. Tente uma foto mais nítida, reta e com boa luz, ou use “Completar com dados do Claude”.'); return; }
+    $('dLerDocs').close(); abas($('cAbas'), 'cadastro');
+    aplicarImport(tudo, 'Dados lidos dos documentos', avisos);
+    if ($('ldGuardar').checked && clienteAtual !== 'novo') rDocs();
+  } catch (e) { falhou(e); st(e.message || String(e)); } finally { $('ldIr').disabled = false; }
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-lerdocs]')) abrirLerDocs(); });
+
 iniciar().catch(falhou);
 }
+
 </script>
 </body>
 </html>
