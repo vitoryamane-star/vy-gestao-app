@@ -589,7 +589,7 @@ const CAMPOS_CLIENTE = [
   ]],
   ['Escritório', [
     ['origem', 'Como chegou ao escritório', 'select'], ['parceria', 'Parceria (ex.: Dra. Juliana)', 'text'], ['responsavel_id', 'Advogado responsável', 'adv'],
-    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'text'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'],
+    ['palavra_chave', 'Palavra de segurança (uma palavra)', 'text'], ['pasta_drive', 'Pasta no Drive (link)', 'url', 'dupla'], ['pasta_local', 'Pasta no computador (um caminho por linha)', 'textarea', 'inteira'],
     ['observacoes', 'Observações', 'textarea', 'inteira'],
   ]],
 ];
@@ -1131,10 +1131,16 @@ function abrirCliente(id) {
   $('cAcoes').innerHTML = c ? [
     c.telefone ? `<a class="min" style="font-size:14px" href="https://wa.me/55${esc(so(c.telefone).replace(/^55(?=\d{10,11}$)/, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : '',
     c.pasta_drive ? `<a style="font-size:14px" href="${esc(c.pasta_drive)}" target="_blank" rel="noopener">Pasta no Drive</a>` : '',
+    ...String(c.pasta_local || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => `<button type="button" class="min" data-copiapasta="${esc(x)}" title="${esc(x)}">📁 Copiar pasta${/^h:/i.test(x) ? ' (Drive)' : ''}</button>`),
   ].filter(Boolean).join(' · ') : '';
   ['documentos', 'processos', 'agenda', 'financeiro', 'historico'].forEach(a => $('cAbas').querySelector(`[data-aba=${a}]`).disabled = !c);
   abas($('cAbas'), 'cadastro');
   $('cConflitos').innerHTML = '';
+  $('cAcoes').querySelectorAll('[data-copiapasta]').forEach(b => b.addEventListener('click', async () => {
+    const t = b.dataset.copiapasta;
+    try { await navigator.clipboard.writeText(t); aviso('Caminho copiado. Aperte Windows + E, depois Ctrl + L, Ctrl + V e Enter.'); }
+    catch { prompt('Copie o caminho (Ctrl + C):', t); }
+  }));
   $('buscaCep').addEventListener('click', buscarCep);
   $('cliExcluir').addEventListener('click', excluirCliente);
   $('cliImportar2').addEventListener('click', () => abrirImport());
@@ -2045,6 +2051,21 @@ $('procImpTI').addEventListener('click', () => { $('icArq').value = ''; $('icMsg
 $('icIr').addEventListener('click', async () => {
   const f = $('icArq').files[0]; if (!f) return ($('icMsg').textContent = 'Escolha o arquivo.');
   let J; try { J = JSON.parse(await f.text()); } catch { return ($('icMsg').textContent = 'Arquivo inválido.'); }
+  if (J.vy_gestao === 'pastas') {
+    $('icIr').disabled = true; let n = 0, ja = 0;
+    try {
+      await carregarTudo();
+      for (const it of J.itens) {
+        const c = dados.clis.find(x => x.tramitacao_id === it.tramitacao_id) || (so(it.cpf) && dados.clis.find(x => so(x.cpf) === so(it.cpf)));
+        if (!c) continue;
+        if (c.pasta_local) { ja++; continue; }
+        const { error } = await sb.from('clientes').update({ pasta_local: it.pasta_local }).eq('id', c.id); if (error) throw error; n++;
+      }
+      $('icMsg').textContent = `Pronto. ${n} cliente(s) ligados às pastas do computador${ja ? `; ${ja} já tinham pasta e não foram alterados` : ''}.`;
+      await carregarTudo();
+    } catch (e) { $('icMsg').textContent = 'Erro: ' + (e.message || e); } finally { $('icIr').disabled = false; }
+    return;
+  }
   if (J.vy_gestao !== 'carteira') return ($('icMsg').textContent = 'Este não é um arquivo de carteira do VY Gestão.');
   const b = $('icIr'); b.disabled = true;
   const msg = t => { $('icMsg').textContent = t; };
