@@ -187,13 +187,14 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-17 (etapa 10)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
 <main>
 <section id="v-painel" class="vista">
   <h1>Painel</h1><p id="pSub"></p>
+  <div id="pSaude"></div>
   <div class="cards" id="pCards"></div>
   <h2 class="sec">Próximos prazos</h2><div id="pPrazos" class="lista"></div>
   <h2 class="sec">Agenda dos próximos 7 dias</h2><div id="pAgenda"></div>
@@ -239,7 +240,9 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
   <div class="ferr">
     <div><label for="pubStatus">Situação</label><select id="pubStatus"><option value="nova">Novas</option><option value="lida">Lidas</option><option value="tratada">Tratadas</option><option value="">Todas</option></select></div>
     <div><label for="pubBusca">Buscar (processo, tribunal, texto)</label><input id="pubBusca" type="search"></div>
+    <button class="min" id="pubClaude" title="Copia as novas publicações com um pedido de triagem para colar numa conversa com o Claude">Copiar novas para o Claude</button>
   </div>
+  <p class="nota">Nas publicações novas, o sistema sugere a providência e o prazo <b>estimado</b> (pelo prazo escrito na decisão ou pela regra do CPC/Lei 9.099). É uma sugestão: confira a intimação antes de marcar o prazo como confirmado.</p>
   <div id="pubLista" class="lista"></div>
 </section>
 
@@ -628,6 +631,13 @@ async function iniciar() {
   if (session) entrar(session); else mostrarLogin();
 }
 function mostrarLogin() { $('app').classList.add('oculto'); $('login').classList.remove('oculto'); }
+// Sai sozinho depois de 2 horas sem uso (proteção dos dados dos clientes - LGPD)
+let ultimoUso = Date.now(), vigiando = false;
+function vigiarInatividade() {
+  if (vigiando) return; vigiando = true;
+  ['click', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true }));
+  setInterval(async () => { if (Date.now() - ultimoUso > 2 * 3600e3 && !$('app').classList.contains('oculto')) { await sb.auth.signOut(); location.reload(); } }, 60e3);
+}
 async function entrar(session) {
   const { data: adv, error } = await sb.from('advogados').select('id,nome').eq('user_id', session.user.id).maybeSingle();
   if (error || !adv) {
@@ -635,7 +645,7 @@ async function entrar(session) {
     $('lErro').textContent = 'Login sem acesso ao escritório. Peça a liberação ao administrador.'; $('lErro').classList.remove('oculto');
     return;
   }
-  $('quem').textContent = adv.nome;
+  $('quem').textContent = adv.nome; vigiarInatividade();
   $('login').classList.add('oculto'); $('app').classList.remove('oculto');
   await carregarTudo(); rota();
 }
@@ -663,24 +673,31 @@ async function todos(tab, sel = '*', ordem = null) {
     out = out.concat(data); if (data.length < 1000) return out; de += 1000;
   }
 }
+async function todosPubs(sel) {
+  const desde = isoLocal(new Date(Date.now() - 400 * 864e5)); let out = [], de = 0;
+  while (true) {
+    const { data, error } = await sb.from('publicacoes').select(sel).gte('data_disponibilizacao', desde).order('data_disponibilizacao', { ascending: false }).range(de, de + 999);
+    if (error) throw error; out = out.concat(data); if (data.length < 1000) return out; de += 1000;
+  }
+}
 const lido = p => p.then(data => ({ data }), error => ({ error }));
 async function carregarTudo() {
   try {
     const rs = await Promise.all([
-      sb.from('publicacoes').select('id,data_disponibilizacao,tribunal,orgao,tipo_comunicacao,tipo_documento,classe,numero_processo,numero_mascara,texto,link,oab_origem,processo_id,status').order('data_disponibilizacao', { ascending: false }).limit(1000),
-      sb.from('prazos').select('*').order('data_fim', { ascending: true }),
+      lido(todosPubs('id,data_disponibilizacao,tribunal,orgao,tipo_comunicacao,tipo_documento,classe,numero_processo,numero_mascara,texto,link,oab_origem,processo_id,status')),
+      lido(todos('prazos', '*', ['data_fim'])),
       lido(todos('processos', '*', ['criado_em', false])),
       lido(todos('clientes', '*', ['nome'])),
       sb.from('advogados').select('id,nome').order('nome'),
-      sb.from('lancamentos').select('*').order('vencimento', { ascending: true }),
-      sb.from('contratos_honorarios').select('*').order('data_contrato', { ascending: false }),
+      lido(todos('lancamentos', '*', ['vencimento'])),
+      lido(todos('contratos_honorarios', '*', ['data_contrato', false])),
       sb.from('etiquetas').select('*'),
       lido(todos('cliente_etiquetas')),
       lido(todos('processo_etiquetas')),
-      sb.from('atendimentos').select('*').order('data', { ascending: false }),
-      sb.from('compromissos').select('*').order('data', { ascending: true }),
-      sb.from('tarefas').select('*').order('criado_em', { ascending: false }),
-      sb.from('anotacoes').select('*').order('criado_em', { ascending: false }),
+      lido(todos('atendimentos', '*', ['data', false])),
+      lido(todos('compromissos', '*', ['data'])),
+      lido(todos('tarefas', '*', ['criado_em', false])),
+      lido(todos('anotacoes', '*', ['criado_em', false])),
       lido(todos('partes')),
       lido(todos('processo_partes')),
       sb.from('feriados').select('*').order('data'),
@@ -730,7 +747,19 @@ function linhaPrazo(z) {
     <span class="tit">${esc(z.descricao)}</span><span class="tag ${esc(z.classificacao)}">${esc(z.classificacao)}</span></div>
     <div class="meta">${esc(fmt(z.data_fim))} · <span class="dias ${f !== null && f <= 2 ? 'urg' : ''}">${esc(txt)}</span>${z.concluido ? ' · concluído' : ''}${p ? ' · ' + esc(rotuloProc(p)) : ''}</div></div>`;
 }
+async function saudeSistema() {
+  const { data: h, error } = await sb.rpc('saude_sistema'); if (error || !h) { $('pSaude').innerHTML = ''; return; }
+  const horas = t => t ? (Date.now() - new Date(t)) / 36e5 : Infinity, al = [];
+  const djen = horas(h.djen_ultima_ok);
+  if (djen > 30) al.push(`O robô do DJEN não captura publicações com sucesso há ${djen === Infinity ? 'muito tempo' : Math.floor(djen) + ' horas'}. Confira as publicações direto no DJEN e me avise.`);
+  if (h.djen_erros_24h > 0) al.push(`${h.djen_erros_24h} consulta(s) ao DJEN falharam nas últimas 24 horas.`);
+  if (h.cnj_erro_24h > 5 && h.cnj_erro_24h > h.cnj_ok_24h) al.push(`As consultas de andamentos no CNJ estão falhando (${h.cnj_erro_24h} erros em 24 h). Pode ser troca da chave pública do DataJud.`);
+  if (h.banco_mb > 400) al.push(`O banco de dados está com ${h.banco_mb} MB de 500 MB do plano gratuito.`);
+  if (h.arquivos_mb > 800) al.push(`Os documentos enviados ocupam ${h.arquivos_mb} MB de 1.000 MB do plano gratuito.`);
+  $('pSaude').innerHTML = al.length ? `<div class="item" style="border-left:5px solid var(--verm);background:#fdf3f2;margin-bottom:14px"><b>Atenção</b>${al.map(x => `<div class="meta">• ${esc(x)}</div>`).join('')}</div>` : '';
+}
 function rPainel() {
+  saudeSistema();
   const abertos = dados.prazos.filter(z => !z.concluido);
   const semana = abertos.filter(z => { const f = faltam(z.data_fim); return f !== null && f <= 7; });
   const conferir = abertos.filter(z => z.classificacao !== 'confirmado');
@@ -770,6 +799,7 @@ function cartaoPub(p) {
       <span class="tag ${esc(p.status)}">${esc(p.status)}</span></div>
     <div class="meta">${esc(fmt(p.data_disponibilizacao))} · ${esc(p.tribunal || '')} · ${esc(p.tipo_comunicacao || '')}${p.orgao ? ' · ' + esc(p.orgao) : ''}</div>
     <div class="meta">${proc ? 'Processo: ' + esc(rotuloProc(proc)) : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
+    ${blocoTriagem(p)}
     <div class="texto oculto"></div>
     <div class="acoes">
       <button class="min" data-a="ler">Ler texto</button>
@@ -790,6 +820,97 @@ function rPubs() {
     (l.length > 200 ? `<div class="vazio">Mostrando 200 de ${l.length}. Use a busca para filtrar.</div>` : '')) ||
     '<div class="vazio">Nenhuma publicação nesta situação.</div>';
 }
+// ===== Triagem das publicações: sugestão de providência e prazo (sempre ESTIMADO, para o advogado confirmar) =====
+const NUM_EXT = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, sessenta: 60, noventa: 90 };
+const MESES = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+function triar(p) {
+  const t = semAcento(p.texto || '').replace(/\s+/g, ' ');
+  const jec = /juizado/.test(semAcento(p.orgao || '')) || /juizado especial/.test(t);
+  const r = { prov: '', dias: null, cont: 'uteis', fonte: '', ag: null, ciencia: false };
+  // 1) prazo escrito na própria decisão
+  const m = t.match(/prazo (?:legal |comum |sucessivo |improrrogavel )?de (\d{1,3}|[a-z]+)(?: ?\([a-z ]+\))? ?dias?( uteis| corridos)?/) ||
+            t.match(/(?:em|no prazo de|dentro de) (\d{1,3}|[a-z]+)(?: ?\([a-z ]+\))? ?dias( uteis| corridos)?/);
+  if (m) { const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM_EXT[m[1]]; if (n && n <= 120) { r.dias = n; r.fonte = 'prazo escrito na publicação'; if (m[2] && /corridos/.test(m[2])) r.cont = 'corridos'; } }
+  // 2) audiência ou perícia com data
+  const ehAud = /audiencia/.test(t), ehPer = /pericia/.test(t) && /(designo|agendad|marcad|realizar-se|sera realizada|data)/.test(t);
+  if (ehAud || ehPer) {
+    let d = null, h = null;
+    const a = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[^0-9]{1,25}(\d{1,2})[:h](\d{2}))?/);
+    const b = t.match(/(\d{1,2}) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (\d{4})(?:[^0-9]{1,25}(\d{1,2})[:h](\d{2})?)?/);
+    if (a) { d = `${a[3]}-${a[2].padStart(2, '0')}-${a[1].padStart(2, '0')}`; if (a[4]) h = `${a[4].padStart(2, '0')}:${a[5]}`; }
+    else if (b) { d = `${b[3]}-${String(MESES[b[2]]).padStart(2, '0')}-${b[1].padStart(2, '0')}`; if (b[4]) h = `${b[4].padStart(2, '0')}:${b[5] || '00'}`; }
+    if (d && d >= isoLocal(hoje())) r.ag = { tipo: ehAud ? 'audiência' : 'perícia', data: d, hora: h, virtual: /videoconferencia|virtual|telepresencial|teams|zoom|meet/.test(t) };
+  }
+  // 3) tipo de ato e providência
+  if (/julgo (im)?procedente|julgo parcialmente|julgo extint|homologo (o acordo|a transacao)|resolvo o merito|ante o exposto,? julgo/.test(t)) {
+    r.prov = jec ? 'Sentença: avaliar recurso inominado (10 dias úteis) ou embargos de declaração (5 dias)' : 'Sentença: avaliar apelação (15 dias úteis) ou embargos de declaração (5 dias)';
+    if (!r.dias) { r.dias = jec ? 10 : 15; r.fonte = jec ? 'Lei 9.099/95, art. 42' : 'CPC, art. 1.003, §5º'; }
+  } else if (/acordao|negaram provimento|deram provimento|recurso conhecido/.test(t)) {
+    r.prov = 'Acórdão: ler, avisar o cliente e avaliar embargos de declaração (5 dias) ou recurso às instâncias superiores (15 dias)';
+    if (!r.dias) { r.dias = 5; r.fonte = 'CPC, art. 1.023 (embargos de declaração) — prazo mais curto'; }
+  } else if (/embargos de declaracao/.test(t) && /(contrarrazo|manifest|intime-se o embargado|parte embargada)/.test(t)) {
+    r.prov = 'Contrarrazões aos embargos de declaração'; if (!r.dias) { r.dias = 5; r.fonte = 'CPC, art. 1.023, §2º'; }
+  } else if (/(apelacao|recurso inominado)/.test(t) && /contrarraz/.test(t)) {
+    r.prov = jec ? 'Contrarrazões ao recurso inominado' : 'Contrarrazões de apelação'; if (!r.dias) { r.dias = jec ? 10 : 15; r.fonte = jec ? 'Lei 9.099/95, art. 42, §2º' : 'CPC, art. 1.010, §1º'; }
+  } else if (/(replica|sobre a contestacao|em reconvencao|manifestar-se sobre a defesa|impugnacao a contestacao)/.test(t)) {
+    r.prov = 'Réplica à contestação'; if (!r.dias) { r.dias = 15; r.fonte = 'CPC, arts. 350 e 351'; }
+  } else if (/laudo/.test(t) && /(manifest|digam|ciencia)/.test(t)) {
+    r.prov = 'Manifestação sobre o laudo pericial'; if (!r.dias) { r.dias = 15; r.fonte = 'CPC, art. 477, §1º'; }
+  } else if (/especific(ar|arem|quem) (as )?provas|provas que pretendem produzir/.test(t)) {
+    r.prov = 'Especificação de provas';
+  } else if (/(cumprimento de sentenca|art\.? 523|pagamento voluntario|impugnacao ao cumprimento)/.test(t)) {
+    r.prov = 'Cumprimento de sentença: conferir pagamento, impugnação ou pedido de penhora';
+  } else if (/(alvara|mandado de pagamento|levantamento|transferencia eletronica)/.test(t)) {
+    r.prov = 'Alvará / levantamento de valores: conferir e avisar o cliente';
+  } else if (/(emend(a|e) a inicial|emendar a inicial|sob pena de indeferimento)/.test(t)) {
+    r.prov = 'Emenda à inicial'; if (!r.dias) { r.dias = 15; r.fonte = 'CPC, art. 321'; }
+  } else if (/(custas|recolh|guia|gratuidade (indeferida|revogada)|comprovar a hipossuficiencia)/.test(t) && /(intime|recolh|comprov)/.test(t)) {
+    r.prov = 'Custas / gratuidade: recolher ou comprovar hipossuficiência';
+  } else if (/indefiro (o pedido de |a )?(tutela|liminar)|(tutela|liminar) (de urgencia )?indeferid/.test(t)) {
+    r.prov = 'Tutela indeferida: avaliar agravo de instrumento'; if (!r.dias) { r.dias = 15; r.fonte = 'CPC, art. 1.003, §5º'; }
+  } else if (/(tutela|liminar) (de urgencia )?(deferid|concedid)|(^|[^a-z])defiro (o pedido de |a )?(tutela|liminar)/.test(t)) {
+    r.prov = 'Tutela deferida: avisar o cliente e acompanhar o cumprimento';
+  } else if (r.ag) {
+    r.prov = r.ag.tipo === 'audiência' ? 'Audiência designada: agendar e avisar o cliente' : 'Perícia designada: agendar e avisar o cliente';
+  } else if (/(manifeste-se|manifestem-se|diga a parte|digam as partes|intime-se a parte autora para|intimem-se as partes para|requerer o que entender)/.test(t)) {
+    r.prov = 'Manifestação';
+    if (!r.dias) { r.dias = 5; r.fonte = 'CPC, art. 218, §3º (quando o juiz não fixa prazo)'; }
+  } else if (/(arquive-se|arquivem-se|remetam-se|aguarde-se|cumpra-se|junte-se|retornem conclusos|conclusos|ciencia as partes|baixa definitiva|redistribu|ato ordinatorio)/.test(t)) {
+    r.prov = 'Ato de rotina: só ciência'; r.ciencia = !r.dias;
+  } else r.prov = 'Ler e definir a providência';
+  if (r.dias && !r.prov) r.prov = 'Manifestação';
+  if (r.dias) { const c = calcularPrazo(p.data_disponibilizacao, r.dias, r.cont, true, p.tribunal || ''); r.fim = c.fim; }
+  return r;
+}
+function blocoTriagem(p) {
+  if (p.status !== 'nova') return '';
+  const r = triar(p);
+  return `<div class="sug" style="background:#fffbea;border:1px solid #ecd9a0;border-radius:8px;padding:10px 12px;margin-top:10px">
+    <div><b>🧭 Sugestão:</b> ${esc(r.prov)}</div>
+    ${r.dias ? `<div class="meta">Prazo: ${r.dias} dias ${r.cont === 'corridos' ? 'corridos' : 'úteis'} (${esc(r.fonte)}) → vencimento <b>estimado</b> em ${esc(fmt(r.fim))}. Confira a intimação antes de confirmar.</div>` : ''}
+    ${r.ag ? `<div class="meta">${esc(r.ag.tipo)} em ${esc(fmt(r.ag.data))}${r.ag.hora ? ' às ' + esc(r.ag.hora) : ''}${r.ag.virtual ? ' (virtual)' : ''}</div>` : ''}
+    <div class="acoes" style="margin-top:6px">
+      ${r.dias ? '<button class="min pri" data-a="tprazo">Criar prazo sugerido</button>' : ''}
+      ${r.ag ? `<button class="min pri" data-a="tagenda">Agendar ${esc(r.ag.tipo)}</button>` : ''}
+      <button class="min" data-a="tciencia">${r.ciencia ? 'Só ciência: marcar tratada' : 'Sem providência: marcar tratada'}</button>
+    </div></div>`;
+}
+function acaoTriagem(a, p) {
+  const r = triar(p), proc = procPorId(p.processo_id);
+  if (a === 'tprazo') abrirPrazo(null, { processo_id: p.processo_id, publicacao_id: p.id, descricao: r.prov.split(':')[0], data_inicio: p.data_disponibilizacao, dias: r.dias, contagem: r.cont, data_fim: r.fim, classificacao: 'estimado' });
+  else if (a === 'tagenda') abrirComp(null, { tipo: r.ag.tipo, titulo: `${r.ag.tipo[0].toUpperCase() + r.ag.tipo.slice(1)}${proc?.cliente_id ? ' – ' + (cliPorId(proc.cliente_id)?.nome || '') : ''}`, data: r.ag.data, hora: r.ag.hora, local: r.ag.virtual ? 'Videoconferência (link a confirmar)' : '', processo_id: p.processo_id, cliente_id: proc?.cliente_id || null });
+  else if (a === 'tciencia') mudarStatus(p.id, 'tratada');
+}
+function pedidoTriagemClaude() {
+  const l = dados.pubs.filter(p => p.status === 'nova').slice(0, 25);
+  return `Claude, faça a triagem destas ${l.length} publicações do DJEN. Para cada uma, diga: o que foi decidido (em uma linha), a providência necessária, o prazo e a data final ESTIMADA (dias úteis, publicação no 1º dia útil após a disponibilização, recesso de 20/12 a 20/01), e se é preciso avisar o cliente. Classifique cada prazo como estimado; não invente nada que não esteja no texto. No fim, liste as que são só ciência.\n\n` +
+    l.map((p, i) => { const pr = procPorId(p.processo_id); return `#${i + 1} | ${mascara(p.numero_mascara || p.numero_processo)} | disponibilizada em ${fmt(p.data_disponibilizacao)} | ${p.tribunal || ''} ${p.orgao || ''} | ${p.tipo_comunicacao || ''}${pr?.cliente_id ? ' | cliente: ' + (cliPorId(pr.cliente_id)?.nome || '') : ''}\n${(p.texto || '').replace(/\s+/g, ' ').slice(0, 1800)}`; }).join('\n\n');
+}
+
+$('pubClaude').addEventListener('click', async () => {
+  const t = pedidoTriagemClaude(); if (!dados.pubs.some(p => p.status === 'nova')) return aviso('Não há publicações novas.', true);
+  try { await navigator.clipboard.writeText(t); aviso('Copiado. Cole numa conversa com o Claude.'); } catch { prompt('Copie o texto (Ctrl + C):', t); }
+});
 $('pubStatus').addEventListener('change', rPubs);
 $('pubBusca').addEventListener('input', rPubs);
 async function mudarStatus(id, status) {
@@ -808,6 +929,7 @@ document.addEventListener('click', async e => {
       t.classList.toggle('oculto'); b.textContent = t.classList.contains('oculto') ? 'Ler texto' : 'Fechar texto';
       if (p.status === 'nova' && !t.classList.contains('oculto')) { const { error } = await sb.from('publicacoes').update({ status: 'lida' }).eq('id', p.id); if (!error) p.status = 'lida'; }
     } else if (['lida', 'tratada', 'nova'].includes(a)) mudarStatus(p.id, a);
+    else if (['tprazo', 'tagenda', 'tciencia'].includes(a)) acaoTriagem(a, p);
     else if (a === 'prazo') abrirPrazo(null, { processo_id: p.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao });
     else if (a === 'cadproc') abrirProc(null, { numero_cnj: p.numero_processo, numero_mascara: p.numero_mascara, tribunal: p.tribunal, orgao: p.orgao, classe: p.classe });
     return;
@@ -871,6 +993,7 @@ $('fPrazo').addEventListener('submit', async e => {
   if (!editando.prazo && editando.prazoBase?.publicacao_id) reg.publicacao_id = editando.prazoBase.publicacao_id;
   const { error } = await (editando.prazo ? sb.from('prazos').update(reg).eq('id', editando.prazo) : sb.from('prazos').insert(reg));
   if (error) return falhou(error);
+  if (reg.publicacao_id) await sb.from('publicacoes').update({ status: 'tratada' }).eq('id', reg.publicacao_id).eq('status', 'nova');
   $('dPrazo').close(); aviso('Prazo salvo.'); await carregarTudo(); rota();
 });
 $('przExcluir').addEventListener('click', async e => {
@@ -1079,8 +1202,9 @@ $('fProc').addEventListener('submit', async e => {
   const k = chaveNum(reg.tipo, reg.numero_cnj);
   const dup = k && dados.procs.find(x => x.id !== editando.proc && (x.tipo || 'judicial') === reg.tipo && chaveNum(reg.tipo, x.numero_cnj) === k);
   if (dup) return aviso(`Esse número já está cadastrado${dup.cliente_id ? ' para ' + (cliPorId(dup.cliente_id)?.nome || '') : ''}. Abra o processo existente.`, true);
-  const { data, error } = await (editando.proc ? sb.from('processos').update(reg).eq('id', editando.proc).select() : sb.from('processos').insert(reg).select());
+  const { data, error } = await (editando.proc ? sb.from('processos').update(reg).eq('id', editando.proc).match(procPorId(editando.proc)?.atualizado_em ? { atualizado_em: procPorId(editando.proc).atualizado_em } : {}).select() : sb.from('processos').insert(reg).select());
   if (error) return falhou(error.code === '23505' ? 'Esse processo já está cadastrado.' : error);
+  if (editando.proc && !data?.length) { await carregarTudo(); return aviso('Outra pessoa alterou este processo enquanto você editava. Os dados foram recarregados: abra de novo e refaça a alteração.', true); }
   await salvarEts('processo_etiquetas', 'processo_id', data[0].id, procPicker.valor(), etsDe('p', 'processo_id', data[0].id));
   { const pid = data[0].id;
     const r1 = await sb.from('processo_partes').delete().eq('processo_id', pid); if (r1.error) falhou(r1.error);
@@ -1164,8 +1288,8 @@ async function salvarEtsCliente(c, ids) {
   if (nomes.includes('STATUS:INATIVO')) { if (!['inativo', 'encerrado'].includes(c.situacao)) sit = 'inativo'; }
   else if (nomes.includes('STATUS:ATIVO') && c.situacao !== 'ativo') sit = 'ativo';
   if (sit) {
-    const { error } = await sb.from('clientes').update({ situacao: sit }).eq('id', c.id); if (error) return falhou(error);
-    c.situacao = sit; if ($('c_situacao')) $('c_situacao').value = sit; selos(c);
+    const { data: d2, error } = await sb.from('clientes').update({ situacao: sit }).eq('id', c.id).select('atualizado_em'); if (error) return falhou(error);
+    c.situacao = sit; if (d2?.[0]) c.atualizado_em = d2[0].atualizado_em; if ($('c_situacao')) $('c_situacao').value = sit; selos(c);
   }
   aviso('Etiquetas salvas.' + (sit ? ` Situação: ${sit}.` : ''));
 }
@@ -1205,7 +1329,8 @@ $('fCliente').addEventListener('submit', async e => {
     $('cliSalvar').dataset.ok = '1'; $('cliSalvar').textContent = 'Salvar mesmo assim';
     return aviso(`Já existe um cliente chamado ${homonimo.nome}${homonimo.cpf ? ' (CPF ' + cpfFmt(homonimo.cpf) + ')' : ''}. Se for outra pessoa, clique em “Salvar mesmo assim”.`, true);
   }
-  const { data, error } = await (novo ? sb.from('clientes').insert(reg).select() : sb.from('clientes').update(reg).eq('id', clienteAtual).select());
+  const { data, error } = await (novo ? sb.from('clientes').insert(reg).select() : sb.from('clientes').update(reg).eq('id', clienteAtual).match(cliPorId(clienteAtual)?.atualizado_em ? { atualizado_em: cliPorId(clienteAtual).atualizado_em } : {}).select());
+  if (!novo && !error && !data?.length) { await carregarTudo(); abrirCliente(clienteAtual); return aviso('Outra pessoa alterou esta ficha enquanto você editava. Ela foi recarregada: refaça a sua alteração.', true); }
   if (error) return falhou(error.code === '23505' ? 'Já existe um cliente com esse CPF.' : error);
   if (data?.[0]) await salvarEts('cliente_etiquetas', 'cliente_id', data[0].id, cliPicker.valor(), etsDe('c', 'cliente_id', data[0].id));
   aviso('Cadastro salvo.'); await carregarTudo();
@@ -1980,8 +2105,8 @@ $('pcCopiar').addEventListener('click', async () => {
 $('pcSalvarResumo').addEventListener('click', async () => {
   const p = procPorId(procAtual); if (!p) return;
   const upd = { resumo_cliente: $('pcResumo').value.trim() || null, resumo_em: new Date().toISOString() };
-  const { error } = await sb.from('processos').update(upd).eq('id', p.id); if (error) return falhou(error);
-  Object.assign(p, upd); aviso('Resumo salvo no processo.'); rProcesso();
+  const { data: d2, error } = await sb.from('processos').update(upd).eq('id', p.id).select('atualizado_em'); if (error) return falhou(error);
+  Object.assign(p, upd, d2?.[0] || {}); aviso('Resumo salvo no processo.'); rProcesso();
 });
 $('pcWhats').addEventListener('click', () => {
   const p = procPorId(procAtual), c = p && cliPorId(p.cliente_id), t = $('pcResumo').value.trim();
