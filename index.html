@@ -201,7 +201,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -353,6 +353,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <div><label for="acTipo">Tipo</label><select id="acTipo"></select></div>
     <div><label for="acPri">Prioridade</label><select id="acPri"><option value="">Todas</option><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></select></div>
     <button id="acImportar">Importar do Claude</button>
+    <button id="acAnalisar">🔍 Analisar pastas dos clientes</button>
     <button class="pri" id="acNova">Nova ação</button>
   </div>
   <div id="acLista"></div>
@@ -526,6 +527,19 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="vinc" id="acaoInfo" style="margin-top:10px;font-size:14px;line-height:1.5"></div>
   <div class="grade" id="acaoCampos"></div>
   <div class="rodape"><button type="button" class="perigo" id="acaoExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+<dialog id="dPastas" style="width:min(980px,96vw)"><form method="dialog">
+  <h3>Analisar as pastas dos clientes</h3>
+  <p class="nota" style="font-size:14px">O site lê os PDFs da pasta que você escolher <b>aqui mesmo no seu computador</b> (nada é enviado para fora), identifica o cliente de cada pasta, lê o <b>HISCON</b>, o <b>histórico de créditos</b>, os <b>extratos bancários</b> e os <b>contratos</b>, e compara com as ações já cadastradas e os processos. Pode escolher a pasta de um cliente, um lote (ex.: <b>C:\ADVOCACIA\LOTES</b>) ou a pasta <b>C:\ADVOCACIA</b> inteira (demora mais).</p>
+  <p class="meta" style="margin:6px 0 0">É uma triagem automática: ela aponta indícios, e cada ação entra como “A avaliar” para você conferir antes de ajuizar.</p>
+  <div class="ferr" style="margin-top:10px">
+    <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apOcr"> ler também PDFs escaneados (bem mais lento)</label>
+    <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apTodos"> ler todos os PDFs (não só os com nome de extrato/contrato)</label>
+  </div>
+  <div class="acoes"><button type="button" class="pri" id="apIr">📁 Escolher a pasta e analisar</button><button type="button" id="apCopiar">Copiar relatório</button></div>
+  <p id="apStatus" style="font-weight:600;margin:10px 0 0"></p>
+  <div id="apRes"></div>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri oculto" id="apAddTudo">Adicionar as marcadas às ações cabíveis</button></div></div>
 </form></dialog>
 <dialog id="dAjuiz"><form method="dialog" id="fAjuiz">
   <h3>Marcar como ajuizada</h3>
@@ -1302,6 +1316,325 @@ async function importarAcoes(J) {
   await carregarTudo();
   return { c, ok, rep, erros };
 }
+
+// ===== Análise automática de documentos (HISCON, histórico de créditos, extratos, contratos) =====
+const AN = (() => {
+  const sa = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const num = s => { if (s == null) return null; const t = String(s).replace(/R\$|\s/g, ''); if (!/\d/.test(t)) return null; const v = Number(t.replace(/\./g, '').replace(',', '.')); return isFinite(v) ? v : null; };
+  const brl = v => v == null ? '' : 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = v => v == null ? '' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + '% a.m.';
+  const dataBR = s => { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{2,4})/); if (!m) return null; const a = m[3].length === 2 ? '20' + m[3] : m[3]; return `${a}-${m[2]}-${m[1]}`; };
+  const fmtD = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const COD = { '001': 'Banco do Brasil S.A.', '012': 'Banco Inbursa S.A.', '029': 'Banco Itaú Consignado S.A.', '033': 'Banco Santander (Brasil) S.A.', '041': 'Banrisul', '069': 'Banco Crefisa S.A.', '070': 'BRB - Banco de Brasília S.A.', '077': 'Banco Inter S.A.', '079': 'PicPay Bank', '104': 'Caixa Econômica Federal', '121': 'Banco Agibank S.A.', '149': 'Facta Financeira S.A.', '237': 'Banco Bradesco S.A.', '254': 'Paraná Banco S.A.', '260': 'Nu Pagamentos S.A.', '318': 'Banco BMG S.A.', '329': 'QI Sociedade de Crédito Direto S.A.', '336': 'Banco C6 S.A.', '341': 'Itaú Unibanco S.A.', '389': 'Banco Mercantil do Brasil S.A.', '422': 'Banco Safra S.A.', '623': 'Banco Pan S.A.', '626': 'Banco C6 Consignado S.A.', '643': 'Banco Pine S.A.', '707': 'Banco Daycoval S.A.', '739': 'Banco Cetelem S.A.', '908': 'Parati CFI S.A.' };
+  const NOMES = [['MERCANTIL', '389'], ['AGIBANK', '121'], ['PARANABANCO', '254'], ['CAIXAECONOMICA', '104'], ['PICPAY', '079'], ['BMG', '318'], ['C6CONSIG', '626'], ['INBURSA', '012'], ['ITAUCONSIG', '029'], ['DAYCOVAL', '707'], ['FACTA', '149'], ['PARATI', '908'], ['CREFISA', '069'], ['BANCOPAN', '623'], ['PINE', '643'], ['QISOCIED', '329'], ['SANTANDER', '033'], ['BRADESCO', '237'], ['CETELEM', '739'], ['SAFRA', '422'], ['BANRISUL', '041']];
+  function nomeBanco(raw) {
+    const sq = sa(raw).replace(/[^A-Z0-9]/g, '');
+    for (const [k, c] of NOMES) if (sq.includes(k)) return COD[c];
+    const m = String(raw).match(/(\d{3})\s*-\s*(.*)/); if (m) return COD[m[1]] || (m[2] || '').replace(/\s+/g, ' ').trim() || m[1];
+    return String(raw).replace(/\s+/g, ' ').trim();
+  }
+  // ---------- tabela de empréstimos do HISCON (posições dos textos) ----------
+  function tabelaEmprestimos(pg) {
+    const it = pg.items.filter(i => i.s.trim());
+    const E = it.find(i => sa(i.s).trim() === 'EMPRESTADO'), L = it.find(i => sa(i.s).trim() === 'LIBERADO');
+    if (!E || !L) return [];
+    const colB = Math.abs(E.b - L.b) > Math.abs(E.a - L.a); // eixo das colunas
+    const C = i => (colB ? i.b : i.a) + i.w / 2, R = i => colB ? i.a : i.b;
+    const r0 = R(E);
+    const fim = it.find(i => /^\*+(Contratos|Valor)/.test(i.s.trim()));
+    const rFim = fim ? R(fim) : null;
+    const cand = it.filter(i => Math.abs(R(i) - r0) > 6 && /^\d{4,}$/.test(i.s.trim()));
+    if (!cand.length) return [];
+    const sinal = Math.sign(R(cand[0]) - r0) || 1;
+    const hdr = it.filter(i => (R(i) - r0) * sinal <= 2 && (r0 - R(i)) * sinal <= 32);
+    const h = (re, idx = 0) => hdr.filter(i => re.test(sa(i.s).trim())).sort((x, y) => C(x) - C(y))[idx];
+    const cols = {
+      contrato: h(/^CONTRA/), banco: h(/^BANCO$/), situacao: h(/^SITUA/), origem: h(/^ORIGEM/), inclusao: h(/^INCLUS/), inicio: h(/^INICIO/), fimd: h(/^FIM DE/),
+      qtde: h(/^QTDE/), parcela: h(/^PARCELA$/), emprestado: E, liberado: L, iof: h(/^IOF$/), cetm: h(/^MENSAL$/, 0), ceta: h(/^ANUAL$/, 0), txm: h(/^MENSAL$/, 1), txa: h(/^ANUAL$/, 1),
+      pago: h(/^PAGO/), primeiro: h(/^PRIMEIRO/), exclusao: h(/^EXCLUSA/), motivo: h(/^MOTIVO/), motivo2: h(/^ORIGEM/, 1),
+    };
+    const cc = Object.entries(cols).filter(([, v]) => v).map(([k, v]) => [k, C(v)]);
+    const dentro = i => (R(i) - r0) * sinal > 4 && (rFim == null || (rFim - R(i)) * sinal > 0);
+    const lixo = i => /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}|^\d+ \/ \d+$|Instituto Nacional|^\*/.test(i.s.trim());
+    const dados = it.filter(i => dentro(i) && !lixo(i));
+    const perto = i => { let best = null, d = 1e9; for (const [k, c] of cc) { const x = Math.abs(C(i) - c); if (x < d) { d = x; best = k; } } return d <= 34 ? best : null; };
+    const ancoras = dados.filter(i => perto(i) === 'contrato').sort((x, y) => (R(x) - R(y)) * sinal);
+    const grupos = []; for (const a of ancoras) { const g = grupos[grupos.length - 1]; if (g && Math.abs(R(a) - g.ult) < 10) { g.its.push(a); g.ult = R(a); } else grupos.push({ its: [a], ult: R(a) }); }
+    const centros = grupos.map(g => g.its.reduce((s, i) => s + R(i), 0) / g.its.length);
+    const linhas = centros.map(() => ({}));
+    for (const i of dados) {
+      const k = perto(i); if (!k) continue;
+      let gi = 0, d = 1e9; centros.forEach((c, j) => { const x = Math.abs(R(i) - c); if (x < d) { d = x; gi = j; } });
+      (linhas[gi][k] = linhas[gi][k] || []).push(i);
+    }
+    const TXT = ['banco', 'situacao', 'origem', 'motivo', 'motivo2'];
+    return linhas.map(l => { const o = {}; for (const [k, arr] of Object.entries(l)) { arr.sort((x, y) => (R(x) - R(y)) * sinal || C(x) - C(y)); o[k] = TXT.includes(k) ? arr.map(i => i.s.trim()).join(' ').replace(/\s+/g, ' ') : arr.map(i => i.s.replace(/\s/g, '')).join(''); } return o; })
+      .map(o => ({
+        contrato: (o.contrato || '').replace(/\D/g, ''), banco: nomeBanco(o.banco || ''), situacao: o.situacao ? o.situacao.replace(/\s/g, '') : '',
+        origem: (o.origem || '').replace(/(\S)\s(ão|ao|o|ciament|dade)\b/g, '$1$2'), inclusao: dataBR(o.inclusao), inicio: o.inicio || '', fim: o.fimd || '', qtde: +(o.qtde || 0) || null,
+        parcela: num(o.parcela), emprestado: num(o.emprestado), liberado: num(o.liberado), iof: num(o.iof), cetm: num(o.cetm), ceta: num(o.ceta), txm: num(o.txm), txa: num(o.txa), pago: num(o.pago),
+        exclusao: dataBR(o.exclusao), motivo: [o.motivo2, o.motivo].filter(Boolean).join(' ').replace(/(\S)\s(mento|dade|de)\b/g, '$1$2'),
+      })).filter(x => x.contrato.length >= 5 && x.banco);
+  }
+  function cartoes(txt) {
+    const t = txt.replace(/\s+/g, ' '), out = [];
+    for (const tipo of ['RMC', 'RCC']) {
+      const i = t.indexOf('CARTÃO DE CRÉDITO - ' + tipo); if (i < 0) continue;
+      let j = t.length; for (const m of ['CARTÃO DE CRÉDITO - ' + (tipo === 'RMC' ? 'RCC' : 'RMC'), 'DESCONTOS DE CARTÃO']) { const k = t.indexOf(m, i + 10); if (k > 0 && k < j) j = k; }
+      const sec = t.slice(i, j), re = /(\d[\d\-]{4,})\s+(\d{3}) - (.+?)\s+R\$\s?([\d.,]+)\s+(Ativo|Suspenso)\s+(.+?)\s+(\d{2}\/\d{2}\/\d{2,4})\s+R\$\s?([\d.,]+)/g; let m;
+      while ((m = re.exec(sec))) out.push({ tipo, contrato: m[1], banco: nomeBanco(`${m[2]} - ${m[3]}`), limite: num(m[4]), situacao: m[5], origem: m[6], inclusao: dataBR(m[7]), reservado: num(m[8]) });
+    }
+    const desc = {}, re2 = /Desconto de cart[aã]o \((RMC|RCC)\)\s+R\$\s?[\d.,]+\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)/g; let m2;
+    while ((m2 = re2.exec(t))) if (!desc[m2[1]]) desc[m2[1]] = { cetm: num(m2[2]), ceta: num(m2[3]), txm: num(m2[4]), txa: num(m2[5]) };
+    const sd = {}, re3 = /(\d{3}) - ([A-Z0-9 .]+?)\s+R\$\s?([\d.,]+)\s+Ativo\s+\d{2}\/\d{4}\s+R\$\s?[\d.,]+\s+R\$\s?([\d.,]+)\s+Desconto de cart[aã]o \((RMC|RCC)\)/g; let m3;
+    while ((m3 = re3.exec(t))) if (!sd[m3[5]]) sd[m3[5]] = { saldo: num(m3[3]), desconto: num(m3[4]) };
+    return out.map(c => ({ ...c, ...(desc[c.tipo] || {}), ...(sd[c.tipo] || {}) }));
+  }
+  function hiscon(pages) {
+    const tudo = pages.map(p => p.text).join('\n'), t1 = pages[0].text;
+    const nome = (t1.match(/EMPR[ÉE]STIMO CONSIGNADO\s*\n\s*([A-ZÀ-Ú][A-ZÀ-Ú .'-]{4,})\s*\n/) || [])[1]?.trim() || '';
+    const nb = (t1.replace(/\s+/g, ' ').match(/N[ºo°] Benef[ií]cio:\s*([\d.\-]{9,})/) || [])[1] || '';
+    const emissao = dataBR((tudo.match(/(\d{2}\/\d{2}\/\d{4}) \d{2}:\d{2}:\d{2}/) || [])[1]);
+    const especie = (t1.replace(/\s+/g, ' ').match(/Benefício\s+(.+?)\s+Nº Benefício/) || [])[1] || '';
+    const ativos = [], excluidos = [];
+    for (const p of pages) { if (!/EMPRÉSTIMOS BANCÁRIOS/.test(p.text)) continue; const l = tabelaEmprestimos(p); (/EXCLU[ÍI]DOS E ENCERRADOS/.test(p.text) ? excluidos : ativos).push(...l); }
+    return { tipoDoc: 'hiscon', nome, nb, emissao, especie, ativos, excluidos, cartoes: cartoes(tudo), extrapolada: /MARGEM EXTRAPOLADA\*{3}[\s\S]{0,40}?R\$([1-9][\d.,]*)/.test(tudo) };
+  }
+  function historicoCreditos(text) {
+    const t = text.replace(/[ \t]+/g, ' ');
+    const cpf = (t.match(/CPF:\s*([\d.\-]{11,14})/) || [])[1] || '', nome = (t.match(/Nome:\s*([A-ZÀ-Ú][A-ZÀ-Ú .'-]+?)\s*\n/) || [])[1] || '', nb = (t.match(/NB:\s*([\d.\-]+)/) || [])[1] || '';
+    const rub = {}, re = /^\s*(\d{3})\s+([A-ZÀ-Ú0-9 .,\/()\-]+?)\s+R\$\s?([\d.,]+)\s*$/gm; let m;
+    while ((m = re.exec(t))) { const k = m[1] + ' ' + m[2].trim(); (rub[k] = rub[k] || []).push(num(m[3])); }
+    return { tipoDoc: 'historico_creditos', cpf, nome, nb, rubricas: Object.entries(rub).map(([k, v]) => ({ rubrica: k, vezes: v.length, valor: v[0] })) };
+  }
+  const BANCOS = [['MERCANTIL', 'Banco Mercantil do Brasil S.A.'], ['CREFISA', 'Banco Crefisa S.A.'], ['BRADESCO', 'Banco Bradesco S.A.'], ['ITAU', 'Itaú Unibanco S.A.'], ['SANTANDER', 'Banco Santander (Brasil) S.A.'], ['CAIXA', 'Caixa Econômica Federal'], ['BANCO DO BRASIL', 'Banco do Brasil S.A.'], ['BRB', 'BRB - Banco de Brasília S.A.'], ['AGIBANK', 'Banco Agibank S.A.'], ['NUBANK', 'Nu Pagamentos S.A.'], ['NU PAGAMENTOS', 'Nu Pagamentos S.A.'], ['C6', 'Banco C6 S.A.'], ['PAN ', 'Banco Pan S.A.'], ['INTER', 'Banco Inter S.A.'], ['PICPAY', 'PicPay Bank'], ['SICOOB', 'Sicoob'], ['SICREDI', 'Sicredi']];
+  function bancoDoTexto(t) { const u = sa(t.slice(0, 1500)).replace(/\s+/g, ' '); for (const [k, n] of BANCOS) if (u.includes(k)) return n; return ''; }
+  function extratoBanco(text, nomeArq) {
+    const u = sa(text).replace(/\s+/g, ' '), banco = bancoDoTexto(text) || bancoDoTexto(nomeArq), achados = [];
+    const linhas = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const pega = (re, nao) => [...new Set(linhas.filter(l => re.test(sa(l)) && !(nao && nao.test(sa(l)))).map(l => l.slice(0, 90)))].slice(0, 6);
+    const tarifas = pega(/\b(TARIFA|TAR\.|CESTA|PACOTE DE SERVICO|MENSALIDADE PACOTE)/, /NAO HOUVE COBRANCA|TARIFAS COBRADAS EM CONTA|ISENT/);
+    if (tarifas.length) achados.push({ tipo: 'tarifas_conta', linhas: tarifas });
+    const seg = pega(/\b(SEGURO|AVUS|DEBITO COMBINADO|PROTECAO|PRESTAMISTA|ASSISTENCIA|CAPITALIZ|TITULO DE CAP|CLUBE|PREVIDENCIA PRIV)/, /SEGURO SOCIAL|INSTITUTO NACIONAL/);
+    if (seg.length) achados.push({ tipo: /CAPITALIZ|TITULO DE CAP|CLUBE|ASSISTENCIA|PREVIDENCIA PRIV/.test(sa(seg.join(' '))) && !/SEGURO|PRESTAMISTA|AVUS|DEBITO COMBINADO/.test(sa(seg.join(' '))) ? 'venda_casada' : 'seguro_prestamista', linhas: seg });
+    const assoc = pega(/\b(ASSOCIA|SINDIC|CONFEDERA|CONTRIB(UICAO)? ASSOC|MENSALIDADE ASSOC)/);
+    if (assoc.length) achados.push({ tipo: 'desconto_associativo', linhas: assoc });
+    if (/EMPRESTIMO RESOLVE/.test(u)) {
+      const op = text.replace(/\s+/g, ' ').match(/EMPRESTIMO RESOLVE DIA DO VENCIMENTO.*?SALDO DEVEDOR\s+(\d{2})\s+(\d{3})\s+(\d{3})\s+([\d.,]+)\s+([\d.,]+)/i);
+      const aut = text.replace(/\s+/g, ' ').match(/(\d{2}\/\d{2}\/\d{4})\s+EMPRESTIMO RESOLVE\s+INDETERMINADO/i);
+      achados.push({ tipo: 'empr_resolve', parcela: op ? num(op[4]) : null, pagas: op ? +op[2] : null, naoPagas: op ? +op[3] : null, saldo: op ? num(op[5]) : null, autorizacao: aut ? aut[1] : '' });
+    }
+    const deb = pega(/DEBITO AUTOMATICO|DEBITO DE PARCELA|PAGAMENTO EMPRESTIMO|PARC(ELA)? EMPREST/);
+    if (deb.length && !/EMPRESTIMO RESOLVE/.test(u)) achados.push({ tipo: 'debito_emprestimo', linhas: deb });
+    return { tipoDoc: 'extrato_bancario', banco, achados };
+  }
+  function contratoTexto(text) {
+    const u = sa(text), t = text.replace(/\s+/g, ' ');
+    const banco = bancoDoTexto(text);
+    const ccb = (t.match(/(?:CCB|C[ÉE]DULA DE CR[ÉE]DITO BANC[ÁA]RIO|CONTRATO|PROPOSTA)\s*(?:N[ºo°.]*|NUMERO|NÚMERO)\s*:?\s*([\d.\-\/]{5,})/i) || [])[1] || '';
+    const seg = /SEGURO PRESTAMISTA|PROTECAO FINANCEIRA|SEGURO DE PROTECAO|SEGURO DE VIDA PRESTAMISTA/.test(u);
+    const vs = (t.match(/(?:seguro|prote[çc][ãa]o financeira)[^R]{0,60}R\$\s?([\d.,]+)/i) || [])[1];
+    const rmc = /RESERVA DE MARGEM CONSIGNAVEL|CARTAO DE CREDITO CONSIGNADO/.test(u), rcc = /CARTAO BENEFICIO|RESERVA DE CARTAO CONSIGNADO|\bRCC\b/.test(u);
+    const resolve = /EMPRESTIMO RESOLVE/.test(u), prorrog = /PRORROGACAO AUTOMATICA|RENOVACAO AUTOMATICA/.test(u);
+    return { tipoDoc: 'contrato', banco, contrato: ccb.replace(/[^\d]/g, ''), seguro: seg, valorSeguro: num(vs), rmc, rcc, resolve, prorrog };
+  }
+  function classificar(pages, nomeArq) {
+    const text = pages.map(p => p.text).join('\n'), u = sa(text);
+    if (text.replace(/\s/g, '').length < 60) return { tipoDoc: 'sem_texto' };
+    if (/HISTORICO DE\s+EMPRESTIMO CONSIGNADO|EXTRATO DE EMPRESTIMOS? CONSIGNADOS?/.test(u) && /EMPRESTIMOS BANCARIOS|CARTAO DE CREDITO - R/.test(u)) return hiscon(pages);
+    if (/HISTORICO DE CREDITOS/.test(u) && /RUBRICA/.test(u)) return historicoCreditos(text);
+    if (/CEDULA DE CREDITO BANCARIO|\bCCB\b|CONTRATO DE EMPRESTIMO|TERMO DE ADESAO|PROPOSTA DE ADESAO|CONDICOES GERAIS/.test(u) && !/SALDO ANTERIOR/.test(u)) return contratoTexto(text);
+    if (/EXTRATO|MULTIEXTRATO|SALDO ANTERIOR|MOVIMENTACAO DA CONTA|LANCAMENTOS/.test(u)) return extratoBanco(text, nomeArq);
+    if (/CNIS|EXTRATO PREVIDENCIARIO/.test(u)) return { tipoDoc: 'cnis' };
+    return { tipoDoc: 'outro' };
+  }
+  // ---------- sugestões ----------
+  const TETO_EMP = 1.85, TETO_CARTAO = 2.46;
+  function sugestoes(docs, cli) {
+    const s = [], add = x => s.push(x), hoje = new Date().toISOString().slice(0, 10);
+    const limite5 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 5); return d.toISOString().slice(0, 10); })();
+    const hs = docs.filter(d => d.r.tipoDoc === 'hiscon').sort((a, b) => String(b.r.emissao).localeCompare(String(a.r.emissao)));
+    const H = hs[0];
+    if (H) {
+      const r = H.r, fonte = `HISCON emitido em ${fmtD(r.emissao)} (${H.arq})`;
+      for (const c of r.cartoes.filter(c => c.situacao === 'Ativo' || c.situacao === 'Suspenso')) {
+        const ambos = r.cartoes.some(o => o !== c && o.tipo !== c.tipo && o.banco === c.banco && o.situacao === 'Ativo');
+        add({ tipo: c.tipo === 'RMC' ? 'rmc' : 'rcc', titulo: `${c.tipo} — ${c.banco}`, reu: c.banco, contrato: c.contrato, prioridade: 'alta',
+          observacoes: `Cartão ${c.tipo} ${c.situacao.toLowerCase()} desde ${fmtD(c.inclusao)} (${c.origem}), limite ${brl(c.limite)}, margem reservada ${brl(c.reservado)}.${c.saldo != null ? ` Saldo devedor ${brl(c.saldo)} com desconto mensal de ${brl(c.desconto)}.` : ''}${c.txm != null ? ` Juros ${pct(c.txm)}, CET ${pct(c.cetm)}${c.cetm > TETO_CARTAO ? ` — CET acima do teto de ${pct(TETO_CARTAO)} do cartão` : ''}.` : ''}${ambos ? ' RMC e RCC no mesmo banco.' : ''} Fonte: ${fonte}.`,
+          documentos_faltantes: 'Contrato/termo de adesão do cartão e faturas' });
+      }
+      const ver = (l, ativo) => l.filter(x => ativo || (x.inclusao && x.inclusao >= limite5)).filter(x => (x.cetm ?? x.txm ?? 0) > TETO_EMP);
+      for (const x of [...ver(r.ativos, true), ...ver(r.excluidos, false)]) {
+        const at = r.ativos.includes(x), banco = x.banco;
+        add({ tipo: 'revisional_consignado', titulo: `Revisional consignado — ${banco} nº ${x.contrato}`, reu: banco, contrato: x.contrato, prioridade: at ? 'normal' : 'baixa',
+          observacoes: `Contrato ${at ? 'ativo' : 'excluído/encerrado' + (x.motivo ? ' (' + x.motivo + ')' : '')}, incluído em ${fmtD(x.inclusao)} (${x.origem || '—'}), ${x.qtde || '?'} parcelas de ${brl(x.parcela)}, emprestado ${brl(x.emprestado)}${x.liberado != null ? ', liberado ' + brl(x.liberado) : ''}. Juros ${pct(x.txm)} e CET ${pct(x.cetm)}: ${x.txm > TETO_EMP ? 'juros' : 'CET'} acima de ${pct(TETO_EMP)} Conferir o teto do CNPS vigente na data da contratação. Fonte: ${fonte}.`,
+          documentos_faltantes: 'Contrato (CCB)' });
+      }
+      if (r.excluidos.filter(x => /refinanc|portabil/i.test(x.motivo)).length >= 2)
+        add({ tipo: 'outra', titulo: 'Cadeia de refinanciamentos/portabilidades (analisar)', reu: '', contrato: '', prioridade: 'baixa', informativo: true,
+          observacoes: `O HISCON mostra ${r.excluidos.filter(x => /refinanc/i.test(x.motivo)).length} exclusão(ões) por refinanciamento e ${r.excluidos.filter(x => /portabil/i.test(x.motivo)).length} por portabilidade. Vale analisar se houve troca de dívida com prazo reiniciado e "troco" pequeno. Fonte: ${fonte}.` });
+    }
+    for (const d of docs.filter(d => d.r.tipoDoc === 'historico_creditos')) {
+      for (const rb of d.r.rubricas) {
+        const u = sa(rb.rubrica);
+        if (/ASSOC|SINDIC|CONFEDER|CONTRIB(UICAO)? (ASSOC|SIND|CONF)|MENSALIDADE|UNIAO|CLUBE|AMAR|CONAFER|APDAP|UNIBAP/.test(u) && !/PREVIDENCIARIA|IMPOSTO/.test(u))
+          add({ tipo: 'desconto_associativo', titulo: `Desconto associativo — ${rb.rubrica.replace(/^\d{3} /, '')}`, reu: rb.rubrica.replace(/^\d{3} /, ''), contrato: '', prioridade: 'alta',
+            observacoes: `Rubrica ${rb.rubrica} de ${brl(rb.valor)} descontada em ${rb.vezes} competência(s) do histórico de créditos. Fonte: ${d.arq}.`, documentos_faltantes: 'Confirmar com o cliente que não autorizou' });
+        if (/IMPOSTO DE RENDA|IRRF/.test(u) && cli?.doenca_grave)
+          add({ tipo: 'isencao_ir', titulo: 'Isenção de IR por doença grave', reu: 'União (Fazenda Nacional)', contrato: '', prioridade: 'alta',
+            observacoes: `Há retenção de IR no benefício (${brl(rb.valor)}) e o cadastro indica doença grave. Fonte: ${d.arq}.`, documentos_faltantes: 'Laudo médico com CID' });
+      }
+    }
+    for (const d of docs.filter(d => d.r.tipoDoc === 'extrato_bancario')) {
+      for (const a of d.r.achados) {
+        const reu = d.r.banco || '(banco do extrato)';
+        if (a.tipo === 'empr_resolve') add({ tipo: 'revisional_emprestimo', titulo: `Empréstimo Resolve — ${reu}`, reu, contrato: '', prioridade: 'normal',
+          observacoes: `Extrato mostra "Empréstimo Resolve" debitado em conta${a.parcela ? `: parcela ${brl(a.parcela)}, ${a.pagas} paga(s) e ${a.naoPagas} a pagar, saldo devedor ${brl(a.saldo)}` : ''}${a.autorizacao ? `; autorização de débito cadastrada em ${a.autorizacao} por prazo indeterminado` : ''}. Avaliar revisional de juros e se houve renovação/"prorrogação automática" não pedida. Fonte: ${d.arq}.`,
+          documentos_faltantes: 'Contrato do Empréstimo Resolve (número)' });
+        else if (a.tipo === 'debito_emprestimo') add({ tipo: 'revisional_emprestimo', titulo: `Empréstimo debitado em conta — ${reu}`, reu, contrato: '', prioridade: 'normal',
+          observacoes: `Débitos de parcelas de empréstimo na conta: ${a.linhas.slice(0, 3).join(' | ')}. Avaliar juros do contrato. Fonte: ${d.arq}.`, documentos_faltantes: 'Contrato com taxa de juros e CET' });
+        else add({ tipo: a.tipo, titulo: `${a.tipo === 'tarifas_conta' ? 'Tarifas na conta' : a.tipo === 'desconto_associativo' ? 'Desconto de associação na conta' : a.tipo === 'venda_casada' ? 'Produto debitado na conta' : 'Seguro debitado na conta'} — ${reu}`, reu, contrato: '', prioridade: 'normal',
+          observacoes: `Lançamentos encontrados: ${a.linhas.join(' | ')}. Fonte: ${d.arq}.`, documentos_faltantes: 'Extratos dos últimos meses' });
+      }
+    }
+    for (const d of docs.filter(d => d.r.tipoDoc === 'contrato')) {
+      const r = d.r;
+      if (r.seguro) add({ tipo: 'seguro_prestamista', titulo: `Seguro prestamista${r.banco ? ' — ' + r.banco : ''}${r.contrato ? ' nº ' + r.contrato : ''}`, reu: r.banco, contrato: r.contrato, prioridade: 'normal',
+        observacoes: `O contrato menciona seguro prestamista/proteção financeira${r.valorSeguro ? ` de ${brl(r.valorSeguro)}` : ''}. Conferir se havia opção de recusar ou escolher a seguradora. Fonte: ${d.arq}.` });
+      if (r.prorrog) add({ tipo: 'prorrogacao_automatica', titulo: `Prorrogação automática${r.banco ? ' — ' + r.banco : ''}${r.contrato ? ' nº ' + r.contrato : ''}`, reu: r.banco, contrato: r.contrato, prioridade: 'normal',
+        observacoes: `O contrato prevê prorrogação/renovação automática. Fonte: ${d.arq}.` });
+    }
+    // junta repetidos (mesmo tipo + réu + contrato)
+    const vistos = new Map();
+    for (const x of s) { const k = [x.tipo, sa(x.reu).replace(/[^A-Z0-9]/g, '').slice(0, 12), (x.contrato || '').replace(/\D/g, ''), x.contrato ? '' : x.titulo].join('|'); if (!vistos.has(k)) vistos.set(k, x); }
+    return [...vistos.values()];
+  }
+  return { classificar, sugestoes, hiscon, tabelaEmprestimos, cartoes, sa };
+})();
+
+// ===== Analisar as pastas dos clientes (lê os PDFs no próprio computador; nada é enviado) =====
+const PULAR_PASTA = /^(\.|node_modules$|pjecalc|automa[cç][aã]o claude$|imagens$|modelos$|postagens$|posts$|visual law$|jurisprud|programa$|pendrive$|chatgpt$|minhacasa$|nota fiscal$|nova pasta$)/i;
+const NOME_UTIL = /hiscon|empr[eé]stimo|emprestimo|extrato|hist[oó]rico|cr[eé]dito|contrato|ccb|fatura|multiextrato|benef|consig|cart[aã]o|seguro|proposta|termo|cedula|c[eé]dula/i;
+const normPasta = n => semAcento(n).toUpperCase().replace(/\s*-\s*(ATIVO|INATIVO|SEM PROCESSO|ENCERRADO|PARCERIA.*)$/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function clientePorPasta(nome) {
+  const n = normPasta(nome); if (n.length < 5) return null;
+  const porLocal = dados.clis.find(c => String(c.pasta_local || '').split('\n').some(x => normPasta(x.trim().split(/[\\/]/).pop() || '') === n));
+  if (porLocal) return porLocal;
+  const ex = dados.clis.find(c => normPasta(c.nome) === n); if (ex) return ex;
+  const parc = dados.clis.filter(c => { const cn = normPasta(c.nome); return n.length >= 8 && cn.length >= 8 && (cn.startsWith(n + ' ') || n.startsWith(cn + ' ')); });
+  return parc.length === 1 ? parc[0] : null;
+}
+function clientePorDoc(r) {
+  const cpf = so(r.cpf || ''), nb = so(r.nb || ''), nm = normPasta(r.nome || '');
+  return (cpf.length === 11 && dados.clis.find(c => so(c.cpf) === cpf)) || (nb.length >= 9 && dados.clis.find(c => so(c.beneficio_nb) === nb)) || (nm.length >= 8 && dados.clis.find(c => normPasta(c.nome) === nm)) || null;
+}
+async function listarPdfs(raiz, todos) {
+  const out = [];
+  async function andar(dir, caminho, prof) {
+    for await (const [nome, h] of dir.entries()) {
+      if (h.kind === 'directory') { if (prof < 7 && !PULAR_PASTA.test(nome)) await andar(h, [...caminho, nome], prof + 1); }
+      else if (/\.pdf$/i.test(nome)) out.push({ nome, caminho, pegar: () => h.getFile(), util: todos || NOME_UTIL.test(nome) });
+    }
+  }
+  await andar(raiz, [raiz.name], 0); return out;
+}
+async function paginasPdf(f, ocr, prog) {
+  await carregarJs(LIBS_OCR.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS_OCR.pdfw;
+  const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise, pags = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
+    const pg = await pdf.getPage(i), tc = await pg.getTextContent(); let t = '', y = null; const items = [];
+    for (const it of tc.items) { items.push({ s: it.str, a: it.transform[4], b: it.transform[5], w: it.width }); if (y !== null && Math.abs(it.transform[5] - y) > 3) t += '\n'; else if (y !== null) t += ' '; t += it.str; y = it.transform[5]; }
+    if (ocr && i <= 4 && t.replace(/\s/g, '').length < 40) { const vp = pg.getViewport({ scale: 2 }); const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; t = await ocrImagem(cv, prog); }
+    pags.push({ text: t, items });
+  }
+  pdf.destroy(); return pags;
+}
+let analiseRes = [];
+function situacaoSug(sg, cliId) {
+  if (sg.informativo) return { k: 'info', txt: 'Informativo (não vira ação sozinho)' };
+  const dig = so(sg.contrato || ''), kr = chaveReu(sg.reu);
+  const ja = (dados.acoes || []).find(a => a.cliente_id === cliId && a.tipo === sg.tipo && ((dig.length >= 5 && so(a.contrato || '') === dig) || (!dig && kr && chaveReu(a.reu) === kr)));
+  if (ja) return { k: 'ja', txt: `Já está nas ações cabíveis (${rotSit(ja.situacao)})`, id: ja.id };
+  const dup = possivelDuplicada({ ...sg, cliente_id: cliId });
+  if (dup.length) return { k: 'proc', txt: 'Possivelmente já ajuizada: ' + dup.map(p => numProc(p)).join(', ') };
+  return { k: 'nova', txt: 'Nova' };
+}
+async function analisarPastas() {
+  if (dados.acoesSemTabela) return aviso('Rode antes o arquivo etapa15_acoes_cabiveis.sql no Supabase.', true);
+  if (!window.showDirectoryPicker) return aviso('Use o Google Chrome ou o Edge no computador para analisar pastas.', true);
+  let raiz; try { raiz = await window.showDirectoryPicker({ id: 'vy-pastas', mode: 'read' }); } catch { return; }
+  const todos = $('apTodos').checked, ocr = $('apOcr').checked, st = $('apStatus');
+  $('apIr').disabled = true; $('apRes').innerHTML = ''; st.textContent = 'Procurando PDFs na pasta “' + raiz.name + '”...';
+  try {
+    const lista = await listarPdfs(raiz, todos), uteis = lista.filter(x => x.util);
+    const grupos = new Map(), semCli = new Map(), pulados = lista.length - uteis.length; let n = 0, escaneados = 0, erros = 0;
+    for (const x of uteis) {
+      n++; st.textContent = `Lendo ${n} de ${uteis.length}: ${x.caminho.slice(-1)[0]} / ${x.nome}`;
+      let r, pags; try { const f = await x.pegar(); if (f.size > 25e6) continue; pags = await paginasPdf(f, ocr, t => { st.textContent = `Lendo ${n} de ${uteis.length}: ${x.nome} — ${t}`; }); r = AN.classificar(pags, x.nome); } catch (e) { erros++; continue; }
+      if (r.tipoDoc === 'sem_texto') escaneados++;
+      let cli = null; for (let i = x.caminho.length - 1; i >= 0 && !cli; i--) cli = clientePorPasta(x.caminho[i]);
+      const cDoc = clientePorDoc(r); let aviso2 = '';
+      if (cDoc && cli && cDoc.id !== cli.id) aviso2 = `O documento ${x.nome} é de ${cDoc.nome}, mas está na pasta de ${cli.nome}.`;
+      cli = cDoc || cli;
+      const doc = { arq: x.nome, pasta: x.caminho.join(' \\ '), r, aviso: aviso2 };
+      if (cli) { if (!grupos.has(cli.id)) grupos.set(cli.id, []); grupos.get(cli.id).push(doc); }
+      else { const k = x.caminho.join(' \\ '); if (!semCli.has(k)) semCli.set(k, []); semCli.get(k).push(doc); }
+    }
+    analiseRes = [...grupos.entries()].map(([cid, docs]) => {
+      const c = cliPorId(cid), sugs = AN.sugestoes(docs, c).map(sg => ({ ...sg, st: situacaoSug(sg, cid) }));
+      const tipos = new Set(docs.map(d => d.r.tipoDoc)), falta = [];
+      if (!tipos.has('hiscon')) falta.push('HISCON (extrato de empréstimos do INSS)');
+      if (!tipos.has('historico_creditos')) falta.push('Histórico de créditos do benefício');
+      if (!tipos.has('extrato_bancario')) falta.push('Extrato da conta onde cai o benefício');
+      return { c, docs, sugs, falta };
+    }).sort((a, b) => b.sugs.filter(s => s.st.k === 'nova').length - a.sugs.filter(s => s.st.k === 'nova').length || ordNome(a.c.nome, b.c.nome));
+    const novas = analiseRes.reduce((s, g) => s + g.sugs.filter(x => x.st.k === 'nova').length, 0);
+    st.textContent = `Pronto: ${uteis.length} PDF(s) lidos de ${analiseRes.length} cliente(s). ${novas} ação(ões) nova(s) encontrada(s).${escaneados ? ` ${escaneados} PDF(s) escaneado(s) sem texto${ocr ? '' : ' (marque “ler PDFs escaneados” para tentar)'}.` : ''}${pulados ? ` ${pulados} PDF(s) ignorado(s) pelo nome.` : ''}${erros ? ` ${erros} com erro de leitura.` : ''}`;
+    $('apRes').innerHTML = analiseRes.map((g, gi) => cartaoAnalise(g, gi)).join('') +
+      (semCli.size ? `<div class="item" style="margin-top:10px"><b>Pastas sem cliente identificado no sistema (${semCli.size})</b><div class="meta">Cadastre o cliente (ou preencha a “pasta local” na ficha) e rode de novo.</div><ul style="margin:6px 0 0;padding-left:18px">${[...semCli.entries()].slice(0, 40).map(([k, d]) => `<li class="meta">${esc(k)} — ${d.length} PDF(s)${d.some(x => x.r.tipoDoc === 'hiscon') ? ' · tem HISCON' : ''}</li>`).join('')}</ul></div>` : '') ||
+      '<div class="vazio">Nenhum documento de cliente encontrado nessa pasta.</div>';
+    $('apAddTudo').classList.toggle('oculto', !novas);
+  } catch (e) { falhou(e); } finally { $('apIr').disabled = false; }
+}
+function cartaoAnalise(g, gi) {
+  const cor = { nova: 'confirmado', ja: 'lida', proc: 'estimado', info: 'cancelado' };
+  return `<div class="item" style="margin-top:10px"><div class="topo"><span class="tit"><a href="#cliente-${esc(g.c.id)}">${esc(g.c.nome)}</a></span><span class="meta">${g.docs.length} documento(s) · ${g.sugs.filter(s => s.st.k === 'nova').length} nova(s)</span></div>
+    <div class="meta">Lidos: ${g.docs.map(d => `${esc(d.arq)} <i>(${esc({ hiscon: 'HISCON', historico_creditos: 'histórico de créditos', extrato_bancario: 'extrato bancário', contrato: 'contrato', sem_texto: 'escaneado, sem texto', cnis: 'CNIS', outro: 'outro' }[d.r.tipoDoc] || d.r.tipoDoc)})</i>`).join(' · ')}</div>
+    ${g.docs.filter(d => d.aviso).map(d => `<div class="meta" style="color:var(--verm)">⚠ ${esc(d.aviso)}</div>`).join('')}
+    ${g.falta.length ? `<div class="meta" style="color:#7a5a00">📎 Não encontrei: ${esc(g.falta.join('; '))}</div>` : ''}
+    ${g.sugs.length ? `<div class="lista" style="margin-top:8px">${g.sugs.map((s, si) => `<label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin:0;padding:8px 10px;border:1px solid var(--linha);border-radius:8px;color:var(--tinta)">
+      <input type="checkbox" data-ap="${gi}:${si}" ${s.st.k === 'nova' ? 'checked' : ''} ${['ja', 'info'].includes(s.st.k) ? 'disabled' : ''} style="margin-top:3px;width:20px;height:20px;flex:0 0 20px">
+      <span><b>${esc(s.titulo)}</b> <span class="tag ${cor[s.st.k]}">${esc(s.st.txt)}</span>${s.prioridade === 'alta' ? ' <span class="tag pendente">prioridade alta</span>' : ''}<br><span class="meta">${esc((CAT_ACOES[s.tipo] || CAT_ACOES.outra).nome)} · ${esc(s.observacoes)}</span></span></label>`).join('')}</div>`
+      : '<div class="meta" style="margin-top:6px">Nenhuma ação identificada automaticamente nestes documentos.</div>'}
+  </div>`;
+}
+async function adicionarAnalise() {
+  const marc = [...$('apRes').querySelectorAll('input[data-ap]:checked')].map(i => i.dataset.ap.split(':').map(Number));
+  if (!marc.length) return aviso('Marque pelo menos uma ação.', true);
+  $('apAddTudo').disabled = true; let ok = 0, rep = 0;
+  const hoje2 = fmt(isoLocal(hoje()));
+  for (const [gi, si] of marc) {
+    const g = analiseRes[gi], s = g.sugs[si];
+    const reg = { cliente_id: g.c.id, tipo: s.tipo, titulo: s.titulo, reu: s.reu || null, contrato: s.contrato || null, explicacao: (CAT_ACOES[s.tipo] || {}).trata || null, observacoes: s.observacoes,
+      documentos_faltantes: s.documentos_faltantes || null, prioridade: s.prioridade || 'normal', situacao: 'a_avaliar', origem: `Análise automática das pastas em ${hoje2} — conferir` };
+    const { error } = await sb.from('acoes_cabiveis').insert(reg);
+    if (error) { if (error.code === '23505') rep++; else { $('apAddTudo').disabled = false; return falhou(error); } } else ok++;
+  }
+  await carregarTudo();
+  analiseRes.forEach(g => g.sugs.forEach(s => { s.st = situacaoSug(s, g.c.id); }));
+  $('apRes').innerHTML = analiseRes.map((g, gi) => cartaoAnalise(g, gi)).join('');
+  $('apAddTudo').disabled = false; $('apAddTudo').classList.toggle('oculto', !analiseRes.some(g => g.sugs.some(s => s.st.k === 'nova')));
+  aviso(`${ok} ação(ões) adicionada(s) às ações cabíveis${rep ? `, ${rep} já existia(m)` : ''}. Elas entram como “A avaliar”.`);
+  if (location.hash === '#acoes') rAcoes();
+}
+$('acAnalisar').addEventListener('click', () => { $('apStatus').textContent = ''; $('apRes').innerHTML = ''; $('apAddTudo').classList.add('oculto'); $('dPastas').showModal(); });
+$('apIr').addEventListener('click', analisarPastas);
+$('apAddTudo').addEventListener('click', adicionarAnalise);
+$('apCopiar').addEventListener('click', async () => {
+  if (!analiseRes.length) return aviso('Rode a análise primeiro.', true);
+  const t = analiseRes.map(g => `${g.c.nome}\n` + (g.sugs.map(s => `- [${s.st.txt}] ${s.titulo}: ${s.observacoes}`).join('\n') || '- nenhuma ação identificada') + (g.falta.length ? `\n- Não encontrado: ${g.falta.join('; ')}` : '')).join('\n\n');
+  try { await navigator.clipboard.writeText(t); aviso('Relatório copiado.'); } catch { prompt('Copie (Ctrl + C):', t); }
+});
 
 // ===== Criar tarefa/atividade a partir da publicação, com recomendações =====
 const TIPOS_ATIV = [['tarefa', '📌 Tarefa'], ['prazo', '⏱ Prazo'], ['audiência', '⚖️ Audiência'], ['perícia', '🩺 Perícia'], ['reunião com cliente', '👥 Reunião'], ['diligência', '🚶 Diligência'], ['despacho', '📄 Despacho']];
