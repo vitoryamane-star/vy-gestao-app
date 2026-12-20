@@ -83,6 +83,12 @@ details.pasta>div{padding:0 12px 12px}
 .tit{font-weight:700}
 .meta{color:var(--suave);font-size:14px}
 .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tipos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tipos button{border-radius:8px}.tipos button.on{background:#fff3d6;border-color:var(--ouro);color:var(--tinta);font-weight:700}
+.recs{display:grid;gap:8px;margin:8px 0 4px}.rec{text-align:left;display:block;width:100%;border:1px solid var(--linha);border-radius:10px;background:#fff;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;line-height:1.35}
+.rec:hover,.rec.on{border-color:var(--ouro);background:#fffbea}.rec b{display:block}.rec .meta{margin:2px 0 0}.rec .sel{float:right;font-size:12px;color:var(--ouro);font-weight:700}
+.vinc{border:1px solid #ecd9a0;background:#fffbea;border-radius:10px;padding:10px 12px;margin-top:6px}
+#dAtiv{width:min(900px,96vw)}#dAtiv .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:720px){#dAtiv .duas{grid-template-columns:1fr}}
+.numpub{all:unset;cursor:pointer;font:inherit;color:inherit;border-bottom:1px dashed currentColor}.numpub:hover,.numpub:focus-visible{color:var(--ouro,#8B7A3E)}
 .texto{white-space:pre-wrap;background:var(--bege);border-radius:8px;padding:12px;margin-top:10px;font-size:15px;max-height:420px;overflow:auto}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--linha);white-space:nowrap}
 .tag.confirmado,.tag.tratada,.tag.pago,.tag.ativo{background:#dcefdf;color:var(--verde)}
@@ -195,7 +201,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-18 (etapa 14)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-19 (etapa 14.2)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -495,6 +501,56 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <h3 id="dTarTit">Tarefa</h3>
   <div class="grade" id="tarCampos"></div>
   <div class="rodape"><button type="button" class="perigo" id="tarExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button type="button" id="tarConcluir" style="background:#e7f2e9;border-color:#9cc8a4;color:#24603a;font-weight:700">✓ Concluída</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+<dialog id="dAtiv"><form method="dialog" id="fAtiv">
+  <h3>Criar tarefa a partir da publicação</h3>
+  <p class="meta" id="atPub" style="margin:6px 0 0"></p>
+  <div style="margin-top:12px;border:1px solid var(--linha);border-radius:10px;padding:10px 12px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="color:var(--ouro);font-size:13px;letter-spacing:.04em">RESUMO</b><button type="button" class="min" id="atCopRes" title="Copiar o resumo">📋</button></div>
+    <div id="atResumo" style="margin-top:4px;line-height:1.5"></div>
+    <p class="meta" style="margin:4px 0 0">Trechos principais tirados automaticamente do texto da publicação. Confira sempre a íntegra.</p>
+  </div>
+  <div class="vinc" style="margin-top:12px"><b>💡 Recomendações para esta publicação</b> <span class="meta">— clique em uma para preencher; dá para editar tudo antes de salvar</span>
+    <div class="recs" id="atRecs"></div>
+    <div class="acoes" style="margin-top:4px"><button type="button" class="min" id="atClaude">Pedir análise ao Claude (copiar)</button><button type="button" class="min" id="atLer">Ler a publicação</button></div>
+    <div class="texto oculto" id="atTexto"></div>
+  </div>
+  <label for="atTitulo" style="margin-top:14px">O que fazer</label>
+  <input id="atTitulo" placeholder="Título da tarefa (ex.: Elaborar réplica)">
+  <label style="margin-top:12px">Tipo da atividade</label>
+  <div class="tipos" id="atTipos"></div>
+  <div class="duas">
+    <div>
+      <div class="grade" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div><label for="atData" id="atDataRot">Data</label><input id="atData" type="date"></div>
+        <div id="atHoraBox"><label for="atHora">Horário (opcional)</label><input id="atHora" type="time"></div>
+        <div id="atDiasBox" class="oculto"><label for="atDias">Dias de prazo</label><input id="atDias" type="number" min="1" step="1"></div>
+        <div id="atContBox" class="oculto"><label for="atCont">Contagem</label><select id="atCont"><option value="uteis">dias úteis</option><option value="corridos">dias corridos</option></select></div>
+        <div id="atPriBox"><label for="atPri">Prioridade</label><select id="atPri"><option value="normal">Normal</option><option value="alta">Alta</option><option value="baixa">Baixa</option></select></div>
+        <div><label for="atResp">Responsável</label><select id="atResp"></select></div>
+      </div>
+      <p class="meta" id="atPrazoMsg" style="margin:6px 0 0"></p>
+      <label for="atDesc" style="margin-top:12px">Descrição</label>
+      <textarea id="atDesc" rows="5"></textarea>
+    </div>
+    <div>
+      <label>Vincular a cliente e processo</label>
+      <div class="vinc">
+        <label for="atProc" style="margin-top:0">Processo</label><select id="atProc"></select>
+        <label for="atCli">Cliente</label><select id="atCli"></select>
+        <div class="acoes" style="margin-top:8px"><button type="button" class="min" id="atAbrirProc">Abrir processo</button><button type="button" class="min" id="atAbrirCli">Abrir cliente</button></div>
+        <p class="meta" id="atOutras" style="margin:8px 0 0"></p>
+      </div>
+      <div class="chk" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="atTratada" checked><label for="atTratada" style="margin:0;color:var(--tinta)">Marcar a publicação como tratada</label></div>
+    </div>
+  </div>
+  <div style="margin-top:16px;border-top:2px solid var(--linha);padding-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>📋 Atividades deste processo</b><label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="atTodas"> mostrar concluídas</label></div>
+    <div class="ferr" style="margin-top:8px"><div style="flex:1"><input id="atRapida" placeholder="Tarefa rápida (ex.: Ligar para o cliente) — Enter adiciona para o próximo dia útil"></div><button type="button" class="pri" id="atRapidaBtn">+ Adicionar</button><button type="button" id="atWfBtn">⚙ Workflows</button></div>
+    <div id="atWf" class="oculto vinc" style="margin-top:8px"></div>
+    <div id="atLista" class="lista" style="margin-top:8px"></div>
+  </div>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Cancelar</button><button type="button" id="atOutra">Salvar e criar outra</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 <dialog id="dAten"><form method="dialog" id="fAten">
   <h3 id="dAtenTit">Atendimento</h3>
@@ -839,7 +895,7 @@ function linksClientesPub(proc) {
 function cartaoPub(p) {
   const proc = procPorId(p.processo_id);
   return `<article class="item ${p.status === 'nova' ? 'nova' : ''}" data-pub="${esc(p.id)}">
-    <div class="topo"><span class="tit">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}${p.numero_processo ? ` <span data-copianum="${esc(mascara(p.numero_mascara || p.numero_processo))}" title="Copiar o número" style="cursor:pointer">📋</span>` : ''}</span>
+    <div class="topo"><span class="tit"><button type="button" class="numpub" data-a="ler" title="Clique para ver a publicação">${esc(mascara(p.numero_mascara || p.numero_processo) || 'Sem número')}</button>${p.numero_processo ? ` <span data-copianum="${esc(mascara(p.numero_mascara || p.numero_processo))}" title="Copiar o número" style="cursor:pointer">📋</span>` : ''}</span>
       <span class="tag ${esc(p.status)}">${esc(p.status)}</span></div>
     <div class="meta">${esc(fmt(p.data_disponibilizacao))} · ${esc(p.tribunal || '')} · ${esc(p.tipo_comunicacao || '')}${p.orgao ? ' · ' + esc(p.orgao) : ''}</div>
     <div class="meta">${proc ? `<a href="#processo-${esc(proc.id)}">Processo: ${esc(rotuloProc(proc))}</a>` : 'Processo ainda não cadastrado'}${p.oab_origem ? ' · OAB ' + esc(p.oab_origem) : ''}</div>
@@ -851,6 +907,7 @@ function cartaoPub(p) {
       ${p.status !== 'lida' ? '<button class="min" data-a="lida">Marcar como lida</button>' : ''}
       ${p.status !== 'tratada' ? '<button class="min" data-a="tratada">Marcar como tratada</button>' : ''}
       ${p.status !== 'nova' ? '<button class="min" data-a="nova">Voltar para nova</button>' : ''}
+      <button class="min pri" data-a="ativ">➕ Criar tarefa</button>
       <button class="min" data-a="prazo">Criar prazo</button>
       ${!proc && p.numero_processo ? '<button class="min" data-a="cadproc">Cadastrar processo</button>' : ''}
       ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" style="font-size:14px">Abrir documento</a>` : ''}
@@ -967,6 +1024,206 @@ async function mudarStatus(id, status) {
   dados.pubs.find(p => p.id === id).status = status; rota();
 }
 
+// ===== Criar tarefa/atividade a partir da publicação, com recomendações =====
+const TIPOS_ATIV = [['tarefa', '📌 Tarefa'], ['prazo', '⏱ Prazo'], ['audiência', '⚖️ Audiência'], ['perícia', '🩺 Perícia'], ['reunião com cliente', '👥 Reunião'], ['diligência', '🚶 Diligência'], ['despacho', '📄 Despacho']];
+let ativPub = null, ativTipo = 'tarefa', ativBase = {};
+function diaUtilTar(n = 1) { const d = hoje(); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() && d.getDay() < 6 && !dados.feriados.some(f => f.data === isoLocal(d))) k++; } return isoLocal(d); }
+function antesDe(iso, n) { const d = paraData(iso), passo = n < 0 ? 1 : -1; let k = 0; while (k < Math.abs(n)) { d.setDate(d.getDate() + passo); if (d.getDay() && d.getDay() < 6) k++; } const r = isoLocal(d), h = isoLocal(hoje()); return r < h ? h : r; }
+function clienteDaPub(p) { const proc = procPorId(p.processo_id); if (!proc) return null; return proc.cliente_id || dados.procPartes.find(x => x.processo_id === proc.id && x.cliente_id)?.cliente_id || null; }
+function sugestoesPub(p) {
+  const r = triar(p), t = semAcento(p.texto || ''), o = [], pv = semAcento(r.prov), jec = /juizado/.test(semAcento(p.orgao || '')) || /juizado especial/.test(t);
+  let nome = r.prov.split(':')[0], tarNome = null;
+  if (/^acordao/.test(pv)) { nome = 'Embargos de declaração ao acórdão'; tarNome = 'Avaliar embargos de declaração ou REsp/RE'; }
+  else if (/^sentenca/.test(pv)) { nome = jec ? 'Recurso inominado' : 'Apelação'; tarNome = 'Avaliar e elaborar ' + nome.toLowerCase(); }
+  else if (/^manifestacao$/.test(pv) && /gratuidade|hipossufici/.test(t)) { nome = 'Comprovar a gratuidade de justiça'; tarNome = 'Juntar os documentos da gratuidade'; }
+  const ref = `Publicação de ${fmt(p.data_disponibilizacao)} (${p.tribunal || ''}${p.tipo_comunicacao ? ' · ' + p.tipo_comunicacao : ''}).`;
+  if (r.dias) {
+    o.push({ tipo: 'prazo', titulo: nome, data: r.fim, dias: r.dias, cont: r.cont, motivo: `Prazo de ${r.dias} dias ${r.cont === 'corridos' ? 'corridos' : 'úteis'} (${r.fonte}). Vencimento ESTIMADO em ${fmt(r.fim)} — conferir a intimação.`, desc: `${r.prov}. ${ref} Prazo ESTIMADO: ${r.dias} dias ${r.cont === 'corridos' ? 'corridos' : 'úteis'} (${r.fonte}).` });
+    o.push({ tipo: 'tarefa', titulo: tarNome || (/^(manifesta|ler)/i.test(nome) ? 'Elaborar manifestação' : 'Elaborar: ' + nome), data: antesDe(r.fim, 2), pri: 'alta', motivo: `Fazer a peça com folga: 2 dias úteis antes do vencimento estimado (${fmt(r.fim)}).`, desc: `${r.prov}. ${ref} Vencimento estimado: ${fmt(r.fim)}.` });
+  }
+  if (r.ag) {
+    const T = r.ag.tipo[0].toUpperCase() + r.ag.tipo.slice(1);
+    o.push({ tipo: r.ag.tipo, titulo: T, data: r.ag.data, hora: r.ag.hora, motivo: `${T} marcada para ${fmt(r.ag.data)}${r.ag.hora ? ' às ' + r.ag.hora : ''}${r.ag.virtual ? ' (virtual)' : ''}. Lembre de pôr os lembretes no Google Agenda.`, desc: `${T} designada. ${ref}${r.ag.virtual ? ' Videoconferência — link a confirmar.' : ''}` });
+  }
+  if (/custas|gratuidade|hipossufici/.test(semAcento(r.prov)) || /gratuidade|hipossufici/.test(t))
+    o.push({ tipo: 'tarefa', titulo: 'Pedir ao cliente os documentos da gratuidade / custas', data: diaUtilTar(1), pri: 'alta', motivo: 'O juízo pediu comprovação: o cliente precisa mandar os documentos (ex.: contracheque, extratos, declaração de IR).', desc: `${ref} Pedir ao cliente os documentos indicados na decisão.` });
+  if (/sentenca|acordao|alvara|tutela deferida|audiencia|pericia|avisar o cliente/.test(semAcento(r.prov)))
+    o.push({ tipo: 'tarefa', titulo: 'Avisar o cliente: ' + r.prov.split(':')[0].toLowerCase(), data: diaUtilTar(1), motivo: 'Decisão importante para o cliente: explicar em linguagem simples pelo WhatsApp.', desc: `${r.prov}. ${ref}` });
+  if (/emenda|especificacao de provas|cumprimento|laudo/.test(semAcento(r.prov)) && !r.dias)
+    o.push({ tipo: 'tarefa', titulo: nome, data: diaUtilTar(2), pri: 'alta', motivo: 'Providência sem prazo identificado no texto: conferir o prazo na intimação.', desc: `${r.prov}. ${ref}` });
+  o.push({ tipo: 'tarefa', titulo: 'Ler e analisar a publicação', data: diaUtilTar(1), motivo: 'Opção genérica: ler a íntegra e decidir a providência.', desc: `${ref}` });
+  if (r.ciencia) o.unshift({ ciencia: true, titulo: 'Só ciência — não criar tarefa', motivo: r.prov, desc: '' });
+  const vistos = new Set(); return o.filter(x => { const k = x.tipo + '|' + x.titulo; if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 6);
+}
+function resumoPub(p) {
+  const bruto = (p.texto || '').replace(/\s+/g, ' ').trim(); if (!bruto) return '(publicação sem texto)';
+  const frases = bruto.split(/(?<=[.;:!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map(x => x.trim()).filter(x => x.length > 25 && x.length < 700);
+  const peso = f => { const t = semAcento(f).toLowerCase(); let n = 0;
+    [[/julgo|negaram provimento|deram provimento|nego provimento|dou provimento|homologo|extingo/, 6], [/defiro|indefiro|determino|designo|condeno|declaro|mantenho|reformo|rejeito|acolho/, 5],
+     [/intime-se|intimem-se|manifest|no prazo de|prazo de \d|sob pena/, 4], [/audiencia|pericia|laudo|alvara|custas|gratuidade|sentenca|acordao|tutela|liminar/, 2], [/ante o exposto|isto posto|diante do exposto|pelo exposto/, 3]]
+      .forEach(([r, w]) => { if (r.test(t)) n += w; });
+    if (/^(processo|classe|assunto|autor|reu|advogad|polo|orgao|data|vistos|relat)/.test(t)) n -= 4; return n; };
+  const top = frases.map((f, i) => ({ f, i, w: peso(f) })).filter(x => x.w > 0).sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => a.i - b.i).map(x => x.f);
+  const r = (top.length ? top : frases.slice(0, 2)).join(' ');
+  return r.length > 700 ? r.slice(0, 700) + '…' : r || bruto.slice(0, 500);
+}
+function itemPrazo(p, dias, nome, fonte, cont = 'uteis') { const fim = calcularPrazo(p.data_disponibilizacao, dias, cont, true, p.tribunal || '').fim; return { tipo: 'prazo', titulo: nome, dias, cont, data: fim, desc: `${nome}: ${dias} dias ${cont === 'uteis' ? 'úteis' : 'corridos'} (${fonte}). Vencimento ESTIMADO — conferir a intimação.` }; }
+function workflowsPub(p) {
+  const r = triar(p), jec = /juizado/.test(semAcento(p.orgao || '')) || /juizado especial/.test(semAcento(p.texto || '')), u1 = diaUtilTar(1), w = [];
+  const recNome = jec ? 'Recurso inominado' : 'Apelação', recDias = jec ? 10 : 15, recFonte = jec ? 'Lei 9.099/95, art. 42' : 'CPC, art. 1.003, §5º';
+  const emb = itemPrazo(p, 5, 'Embargos de declaração', 'CPC, art. 1.023');
+  const rec = itemPrazo(p, recDias, recNome, recFonte);
+  w.push({ id: 'desfav', nome: 'Sentença desfavorável', cond: /sentenca/.test(semAcento(r.prov)), itens: [
+    { tipo: 'tarefa', titulo: 'Avisar o cliente da sentença', data: u1, desc: 'Explicar a sentença em linguagem simples e as opções de recurso.' }, emb, rec,
+    { tipo: 'tarefa', titulo: 'Elaborar ' + recNome.toLowerCase(), data: antesDe(rec.data, 2), pri: 'alta', desc: `Vencimento estimado: ${fmt(rec.data)}.` }] });
+  w.push({ id: 'fav', nome: 'Sentença favorável', cond: /sentenca/.test(semAcento(r.prov)), itens: [
+    { tipo: 'tarefa', titulo: 'Avisar o cliente da sentença favorável', data: u1, desc: 'Explicar o resultado e os próximos passos (prazo de recurso da outra parte, cumprimento).' }, emb,
+    { tipo: 'tarefa', titulo: 'Conferir recurso da parte contrária / trânsito em julgado', data: antesDe(rec.data, -5), desc: `Prazo de ${recNome.toLowerCase()} da parte contrária termina por volta de ${fmt(rec.data)} (estimado).` },
+    { tipo: 'tarefa', titulo: 'Preparar cálculo e cumprimento de sentença', data: antesDe(rec.data, -10), desc: 'Fazer o cálculo no Cálculo Jurídico e preparar o cumprimento após o trânsito em julgado.' }] });
+  w.push({ id: 'acordao', nome: 'Acórdão (2º grau)', cond: /acordao/.test(semAcento(r.prov)), itens: [
+    { tipo: 'tarefa', titulo: 'Avisar o cliente do acórdão', data: u1, desc: 'Explicar o resultado do recurso em linguagem simples.' }, emb,
+    itemPrazo(p, 15, 'Recurso Especial / Extraordinário', 'CPC, art. 1.003, §5º'),
+    { tipo: 'tarefa', titulo: 'Avaliar cabimento de REsp/RE', data: u1, pri: 'alta', desc: 'Conferir prequestionamento, súmulas impeditivas e viabilidade.' }] });
+  if (r.ag) w.push({ id: 'aud', nome: r.ag.tipo === 'audiência' ? 'Audiência designada' : 'Perícia designada', cond: true, itens: [
+    { tipo: r.ag.tipo, titulo: r.ag.tipo[0].toUpperCase() + r.ag.tipo.slice(1), data: r.ag.data, hora: r.ag.hora, desc: r.ag.virtual ? 'Videoconferência — link a confirmar.' : '' },
+    { tipo: 'tarefa', titulo: `Avisar o cliente da ${r.ag.tipo}`, data: u1, desc: `Data: ${fmt(r.ag.data)}${r.ag.hora ? ' às ' + r.ag.hora : ''}. Orientar o que levar.` },
+    { tipo: 'tarefa', titulo: `Preparar a ${r.ag.tipo} (documentos, quesitos, roteiro)`, data: antesDe(r.ag.data, 3), pri: 'alta', desc: '' },
+    { tipo: 'tarefa', titulo: 'Lembretes no Google Agenda', data: u1, desc: r.ag.tipo === 'audiência' ? 'Lembretes 1 semana, 2 dias e 1 dia antes.' : 'Lembretes 5 dias, 2 dias e 1 dia antes.' }] });
+  if (r.dias && !/^(acordao|sentenca)/.test(semAcento(r.prov))) w.push({ id: 'peca', nome: 'Peça com prazo (' + r.prov.split(':')[0] + ')', cond: true, itens: [
+    { tipo: 'prazo', titulo: r.prov.split(':')[0], dias: r.dias, cont: r.cont, data: r.fim, desc: `${r.prov}. Prazo ESTIMADO (${r.fonte}).` },
+    { tipo: 'tarefa', titulo: 'Elaborar: ' + r.prov.split(':')[0], data: antesDe(r.fim, 2), pri: 'alta', desc: `Vencimento estimado: ${fmt(r.fim)}.` },
+    { tipo: 'tarefa', titulo: 'Revisar e protocolar', data: antesDe(r.fim, 1), pri: 'alta', desc: '' }] });
+  w.push({ id: 'docs', nome: 'Pedir documentos ao cliente (custas, gratuidade, emenda)', cond: /custas|gratuidade|emenda/.test(semAcento(r.prov)), itens: [
+    { tipo: 'tarefa', titulo: 'Pedir os documentos ao cliente', data: u1, pri: 'alta', desc: 'Listar os documentos pedidos na decisão e mandar ao cliente pelo WhatsApp.' },
+    r.dias ? { tipo: 'prazo', titulo: r.prov.split(':')[0], dias: r.dias, cont: r.cont, data: r.fim, desc: `Prazo ESTIMADO (${r.fonte}).` } : null,
+    { tipo: 'tarefa', titulo: 'Juntar os documentos no processo', data: r.fim ? antesDe(r.fim, 2) : diaUtilTar(5), pri: 'alta', desc: '' }].filter(Boolean) });
+  w.push({ id: 'alvara', nome: 'Alvará / valores liberados', cond: /alvara/.test(semAcento(r.prov)), itens: [
+    { tipo: 'tarefa', titulo: 'Conferir valor e levantar o alvará', data: u1, pri: 'alta', desc: 'Conferir conta da sociedade, valores e honorários.' },
+    { tipo: 'tarefa', titulo: 'Avisar o cliente e fazer o repasse', data: diaUtilTar(3), desc: 'Lançar no financeiro: honorários, repasse ao cliente e ao parceiro.' }] });
+  return w.sort((a, b) => b.cond - a.cond);
+}
+async function inserirItem(it, p, v) {
+  const desc = (it.desc || '') + (!v.processo_id && p.numero_processo ? ` Processo ${mascara(p.numero_mascara || p.numero_processo)}.` : '');
+  if (it.tipo === 'tarefa') return sb.from('tarefas').insert({ titulo: it.titulo, situacao: 'a_fazer', prioridade: it.pri || 'normal', vencimento: it.data || null, responsavel_id: v.responsavel_id, cliente_id: v.cliente_id, processo_id: v.processo_id, descricao: desc.trim() || null });
+  if (it.tipo === 'prazo') return sb.from('prazos').insert({ descricao: it.titulo, processo_id: v.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao, dias: it.dias || null, contagem: it.cont || 'uteis', data_fim: it.data || null, classificacao: it.data ? 'estimado' : 'pendente', concluido: false });
+  const desp = it.tipo === 'despacho';
+  return sb.from('compromissos').insert({ tipo: desp ? 'outro' : it.tipo, titulo: desp && !/despacho/i.test(it.titulo) ? 'Despacho: ' + it.titulo : it.titulo, data: it.data, hora: it.hora || null, cliente_id: v.cliente_id, processo_id: v.processo_id, responsavel_id: v.responsavel_id, concluido: false, observacoes: desc.trim() || null });
+}
+function vincAtiv() { const processo_id = $('atProc').value || null; return { processo_id, cliente_id: $('atCli').value || procPorId(processo_id)?.cliente_id || null, responsavel_id: $('atResp').value || null }; }
+function rListaAtiv() {
+  const pid = $('atProc').value, todas = $('atTodas').checked;
+  if (!pid) { $('atLista').innerHTML = '<div class="meta">Vincule um processo para ver as atividades dele.</div>'; return; }
+  const l = [
+    ...dados.tarefas.filter(t => t.processo_id === pid && (todas || t.situacao !== 'feito')).map(t => ({ k: 'tar', id: t.id, tit: t.titulo, d: t.vencimento, tipo: 'Tarefa', ok: t.situacao === 'feito' })),
+    ...dados.prazos.filter(z => z.processo_id === pid && (todas || !z.concluido)).map(z => ({ k: 'prazo', id: z.id, tit: z.descricao, d: z.data_fim, tipo: 'Prazo ' + (z.classificacao || ''), ok: z.concluido })),
+    ...dados.comps.filter(c => c.processo_id === pid && (todas || !c.concluido)).map(c => ({ k: 'comp', id: c.id, tit: c.titulo, d: c.data, tipo: c.tipo, ok: c.concluido, h: c.hora })),
+  ].sort((a, b) => String(a.d || '9').localeCompare(String(b.d || '9')));
+  $('atLista').innerHTML = l.map(x => `<div class="item" data-at${x.k}="${esc(x.id)}" style="cursor:pointer;${x.ok ? 'opacity:.55' : ''}"><div class="topo"><span class="tit">${x.ok ? '✓ ' : ''}${esc(x.tit || '')}</span><span class="meta">${esc(x.tipo)}</span></div><div class="meta">${x.d ? '📅 ' + esc(fmt(x.d)) + (x.h ? ' às ' + esc(String(x.h).slice(0, 5)) : '') : 'sem data'}${x.d && !x.ok && faltam(x.d) < 0 ? ' · <b style="color:var(--verm)">vencida</b>' : ''}</div></div>`).join('') || '<div class="meta">Nenhuma atividade em aberto neste processo.</div>';
+}
+function rWorkflows() {
+  const w = workflowsPub(ativPub); ativBase.wfs = w;
+  $('atWf').innerHTML = `<b>Workflows</b> <span class="meta">— cria várias atividades de uma vez. Desmarque o que não quiser.</span>` + w.map((f, i) => `<details ${i === 0 && f.cond ? 'open' : ''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${f.cond ? '⭐ ' : ''}${esc(f.nome)}${f.cond ? ' <span class="meta">(recomendado)</span>' : ''}</summary>
+    ${f.itens.map((it, j) => `<label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 0;color:var(--tinta)"><input type="checkbox" data-wf="${i}" data-it="${j}" checked> <span>${esc(rotTipo(it.tipo))} — <b>${esc(it.titulo)}</b> <span class="meta">${it.data ? (it.tipo === 'prazo' ? 'vence (estimado) ' : '') + esc(fmt(it.data)) : 'sem data'}${it.hora ? ' às ' + esc(it.hora) : ''}</span></span></label>`).join('')}
+    <button type="button" class="min pri" data-wfcriar="${i}" style="margin-top:8px">Criar as atividades marcadas</button></details>`).join('');
+}
+function rotTipo(k) { return (TIPOS_ATIV.find(x => x[0] === k) || [, k])[1]; }
+function pintarTipo() {
+  $('atTipos').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tipo === ativTipo));
+  const pz = ativTipo === 'prazo', tf = ativTipo === 'tarefa';
+  $('atDiasBox').classList.toggle('oculto', !pz); $('atContBox').classList.toggle('oculto', !pz);
+  $('atHoraBox').classList.toggle('oculto', pz || tf); $('atPriBox').classList.toggle('oculto', !tf);
+  $('atDataRot').textContent = pz ? 'Vencimento (estimado)' : tf ? 'Fazer até' : 'Data';
+  if (pz) recalcAtiv(); else $('atPrazoMsg').textContent = '';
+}
+function recalcAtiv() {
+  const n = Number($('atDias').value); if (!n || !ativPub) return ($('atPrazoMsg').textContent = 'Informe os dias para calcular o vencimento estimado.');
+  const r = calcularPrazo(ativPub.data_disponibilizacao, n, $('atCont').value, true, procPorId($('atProc').value)?.tribunal || ativPub.tribunal || '');
+  $('atData').value = r.fim; $('atPrazoMsg').textContent = 'Estimado: ' + r.texto + ' Confira a intimação antes de confirmar.';
+}
+function aplicarSug(sg, i) {
+  $('atRecs').querySelectorAll('.rec').forEach((b, k) => b.classList.toggle('on', k === i));
+  if (sg.ciencia) { $('atTitulo').value = ''; $('atTratada').checked = true; aviso('Só ciência: clique em Cancelar e use “Marcar como tratada”, ou salve outra tarefa se preferir.'); return; }
+  $('atTitulo').value = sg.titulo; ativTipo = sg.tipo; $('atData').value = sg.data || ''; $('atHora').value = sg.hora || '';
+  $('atPri').value = sg.pri || 'normal'; $('atDesc').value = sg.desc || '';
+  if (sg.dias) { $('atDias').value = sg.dias; $('atCont').value = sg.cont || 'uteis'; }
+  pintarTipo();
+}
+function preencherVinc() {
+  const proc = procPorId($('atProc').value);
+  $('atAbrirProc').disabled = !proc; $('atAbrirCli').disabled = !$('atCli').value;
+  const n = proc ? dados.tarefas.filter(t => t.processo_id === proc.id && t.situacao !== 'feito').length + dados.prazos.filter(z => z.processo_id === proc.id && !z.concluido).length : 0;
+  $('atOutras').textContent = !proc ? (ativPub?.numero_processo ? 'Processo ainda não cadastrado no sistema: a tarefa fica sem vínculo (o número vai na descrição).' : '') : n ? `Este processo já tem ${n} tarefa(s)/prazo(s) em aberto.` : 'Nenhuma tarefa ou prazo em aberto neste processo.';
+}
+function abrirAtiv(p) {
+  ativPub = p; ativBase = {}; const proc = procPorId(p.processo_id), cli = clienteDaPub(p);
+  $('atPub').textContent = `${mascara(p.numero_mascara || p.numero_processo) || 'Sem número'} · ${fmt(p.data_disponibilizacao)} · ${p.tribunal || ''}${p.tipo_comunicacao ? ' · ' + p.tipo_comunicacao : ''}${p.orgao ? ' · ' + p.orgao : ''}`;
+  $('atTipos').innerHTML = TIPOS_ATIV.map(([k, n]) => `<button type="button" class="min" data-tipo="${esc(k)}">${esc(n)}</button>`).join('');
+  $('atProc').innerHTML = opcoesProc(proc?.id || null); $('atCli').innerHTML = opcoesCli(cli);
+  $('atResp').innerHTML = dados.advs.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('');
+  $('atTexto').classList.add('oculto'); $('atTexto').textContent = p.texto || '(sem texto)'; $('atLer').textContent = 'Ler a publicação';
+  $('atTratada').checked = true; $('atHora').value = ''; $('atDias').value = ''; $('atCont').value = 'uteis'; $('atPri').value = 'normal';
+  const sg = sugestoesPub(p); ativBase.sugs = sg;
+  $('atRecs').innerHTML = sg.map((x, i) => `<button type="button" class="rec" data-rec="${i}"><span class="sel">${x.ciencia ? '' : esc(rotTipo(x.tipo))}</span><b>${i === 0 ? '⭐ ' : ''}${esc(x.titulo)}</b><span class="meta">${x.data ? (x.tipo === 'prazo' ? 'vence (estimado) ' : x.tipo === 'tarefa' ? 'fazer até ' : 'em ') + esc(fmt(x.data)) + (x.hora ? ' às ' + esc(x.hora) : '') + ' · ' : ''}${esc(x.motivo)}</span></button>`).join('');
+  const prim = sg.findIndex(x => !x.ciencia);
+  ativTipo = 'tarefa'; $('atTitulo').value = ''; $('atData').value = diaUtilTar(1); $('atDesc').value = '';
+  if (prim >= 0) aplicarSug(sg[prim], prim); else pintarTipo();
+  $('atResumo').textContent = resumoPub(p); $('atWf').classList.add('oculto'); $('atRapida').value = ''; $('atTodas').checked = false;
+  preencherVinc(); rListaAtiv(); $('dAtiv').showModal(); $('atTitulo').focus();
+}
+$('atTipos').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (!b) return; ativTipo = b.dataset.tipo; pintarTipo(); });
+$('atRecs').addEventListener('click', e => { const b = e.target.closest('[data-rec]'); if (b) aplicarSug(ativBase.sugs[+b.dataset.rec], +b.dataset.rec); });
+$('atDias').addEventListener('input', recalcAtiv); $('atCont').addEventListener('change', recalcAtiv);
+$('atProc').addEventListener('change', () => { const c = procPorId($('atProc').value)?.cliente_id; if (c) $('atCli').value = c; preencherVinc(); });
+$('atCli').addEventListener('change', preencherVinc);
+$('atProc').addEventListener('change', rListaAtiv); $('atTodas').addEventListener('change', rListaAtiv);
+$('atCopRes').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('atResumo').textContent); aviso('Resumo copiado.'); } catch { prompt('Copie (Ctrl + C):', $('atResumo').textContent); } });
+$('atWfBtn').addEventListener('click', () => { const w = $('atWf'); if (w.classList.contains('oculto')) rWorkflows(); w.classList.toggle('oculto'); });
+async function marcarTratadaAtiv() { if ($('atTratada').checked && ativPub.status !== 'tratada') { const r2 = await sb.from('publicacoes').update({ status: 'tratada' }).eq('id', ativPub.id); if (!r2.error) ativPub.status = 'tratada'; } }
+$('atWf').addEventListener('click', async e => {
+  const b = e.target.closest('[data-wfcriar]'); if (!b) return; const i = +b.dataset.wfcriar, f = ativBase.wfs[i];
+  const sel = [...$('atWf').querySelectorAll(`input[data-wf="${i}"]:checked`)].map(x => f.itens[+x.dataset.it]);
+  if (!sel.length) return aviso('Marque pelo menos uma atividade.', true);
+  b.disabled = true; const v = vincAtiv(); let ok = 0;
+  for (const it of sel) { if (!it.data && it.tipo !== 'tarefa' && it.tipo !== 'prazo') continue; const { error } = await inserirItem(it, ativPub, v); if (error) { b.disabled = false; return falhou(error); } ok++; }
+  await marcarTratadaAtiv(); await carregarTudo(); b.disabled = false; $('atWf').classList.add('oculto'); rListaAtiv(); preencherVinc();
+  aviso(`${ok} atividade(s) criada(s) pelo workflow “${f.nome}”. Prazos são estimados — confira.`);
+});
+async function addRapida() {
+  const t = $('atRapida').value.trim(); if (!t) return;
+  const { error } = await inserirItem({ tipo: 'tarefa', titulo: t, data: diaUtilTar(1), desc: '' }, ativPub, vincAtiv()); if (error) return falhou(error);
+  $('atRapida').value = ''; await carregarTudo(); rListaAtiv(); preencherVinc(); aviso('Tarefa adicionada para ' + fmt(diaUtilTar(1)) + '.');
+}
+$('atRapidaBtn').addEventListener('click', addRapida);
+$('atRapida').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addRapida(); } });
+$('atLista').addEventListener('click', e => {
+  const a = e.target.closest('[data-attar],[data-atprazo],[data-atcomp]'); if (!a) return; $('dAtiv').close();
+  if (a.dataset.attar) abrirTar(dados.tarefas.find(x => x.id === a.dataset.attar));
+  else if (a.dataset.atprazo) abrirPrazo(dados.prazos.find(x => x.id === a.dataset.atprazo));
+  else abrirComp(dados.comps.find(x => x.id === a.dataset.atcomp));
+});
+$('atAbrirProc').addEventListener('click', () => { const id = $('atProc').value; if (id) { $('dAtiv').close(); location.hash = 'processo-' + id; } });
+$('atAbrirCli').addEventListener('click', () => { const id = $('atCli').value; if (id) { $('dAtiv').close(); location.hash = 'cliente-' + id; } });
+$('atLer').addEventListener('click', () => { const t = $('atTexto'); t.classList.toggle('oculto'); $('atLer').textContent = t.classList.contains('oculto') ? 'Ler a publicação' : 'Fechar a publicação'; });
+$('atClaude').addEventListener('click', async () => {
+  const p = ativPub, c = cliPorId($('atCli').value);
+  const txt = `Claude, analise esta publicação do DJEN e me diga, em tópicos curtos: (1) o que foi decidido, em uma linha; (2) as opções de providência, da mais recomendada para a menos, com prós e contras de cada uma; (3) o prazo e a data final ESTIMADA (dias úteis, publicação no 1º dia útil após a disponibilização, recesso de 20/12 a 20/01) — classifique como estimado; (4) se é preciso avisar o cliente e uma mensagem simples para ele. Não invente nada que não esteja no texto.\n\nProcesso: ${mascara(p.numero_mascara || p.numero_processo)} | disponibilizada em ${fmt(p.data_disponibilizacao)} | ${p.tribunal || ''} ${p.orgao || ''} | ${p.tipo_comunicacao || ''}${c ? ' | cliente: ' + c.nome : ''}\n\n${(p.texto || '').trim()}`;
+  try { await navigator.clipboard.writeText(txt); aviso('Copiado. Cole numa conversa com o Claude.'); } catch { prompt('Copie o texto (Ctrl + C):', txt); }
+});
+async function salvarAtiv(outra) {
+  const p = ativPub, titulo = $('atTitulo').value.trim(), data = $('atData').value || null;
+  if (!titulo) return aviso('Escreva o que deve ser feito.', true);
+  if (!['tarefa', 'prazo'].includes(ativTipo) && !data) return aviso('Informe a data.', true);
+  const it = { tipo: ativTipo, titulo, data, hora: $('atHora').value || null, pri: $('atPri').value, dias: $('atDias').value ? Number($('atDias').value) : null, cont: $('atCont').value, desc: $('atDesc').value.trim() };
+  const { error } = await inserirItem(it, p, vincAtiv()); if (error) return falhou(error);
+  await marcarTratadaAtiv();
+  aviso(`${rotTipo(ativTipo).replace(/^\S+\s/, '')} salva${ativTipo === 'prazo' ? ' (vencimento estimado — confira)' : ''}.`);
+  await carregarTudo();
+  if (outra) { $('atTitulo').value = ''; $('atDesc').value = ''; $('atRecs').querySelectorAll('.rec').forEach(b => b.classList.remove('on')); preencherVinc(); rListaAtiv(); $('atTitulo').focus(); }
+  else { $('dAtiv').close(); rota(); }
+}
+$('fAtiv').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'cancel') return; e.preventDefault(); salvarAtiv(false); });
+$('atOutra').addEventListener('click', () => salvarAtiv(true));
+
 // ===== Cliques globais =====
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); const art = e.target.closest('[data-pub]');
@@ -974,11 +1231,13 @@ document.addEventListener('click', async e => {
     const p = dados.pubs.find(x => x.id === art.dataset.pub); const a = b.dataset.a;
     if (a === 'ler') {
       const t = art.querySelector('.texto'); t.textContent = p.texto || '(sem texto)';
-      t.classList.toggle('oculto'); b.textContent = t.classList.contains('oculto') ? 'Ler texto' : 'Fechar texto';
+      t.classList.toggle('oculto'); const bl = art.querySelector('.acoes button[data-a="ler"]'); if (bl) bl.textContent = t.classList.contains('oculto') ? 'Ler texto' : 'Fechar texto';
+      if (!t.classList.contains('oculto')) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       if (p.status === 'nova' && !t.classList.contains('oculto')) { const { error } = await sb.from('publicacoes').update({ status: 'lida' }).eq('id', p.id); if (!error) p.status = 'lida'; }
     } else if (['lida', 'tratada', 'nova'].includes(a)) mudarStatus(p.id, a);
     else if (['tprazo', 'tagenda', 'tciencia'].includes(a)) acaoTriagem(a, p);
     else if (a === 'prazo') abrirPrazo(null, { processo_id: p.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao });
+    else if (a === 'ativ') abrirAtiv(p);
     else if (a === 'cadproc') abrirProc(null, { numero_cnj: p.numero_processo, numero_mascara: p.numero_mascara, tribunal: p.tribunal, orgao: p.orgao, classe: p.classe });
     return;
   }
