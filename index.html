@@ -201,7 +201,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15.2)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -530,13 +530,13 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 </form></dialog>
 <dialog id="dPastas" style="width:min(980px,96vw)"><form method="dialog">
   <h3>Analisar as pastas dos clientes</h3>
-  <p class="nota" style="font-size:14px">O site lê os PDFs da pasta que você escolher <b>aqui mesmo no seu computador</b> (nada é enviado para fora), identifica o cliente de cada pasta, lê o <b>HISCON</b>, o <b>histórico de créditos</b>, os <b>extratos bancários</b> e os <b>contratos</b>, e compara com as ações já cadastradas e os processos. Pode escolher a pasta de um cliente, um lote (ex.: <b>C:\ADVOCACIA\LOTES</b>) ou a pasta <b>C:\ADVOCACIA</b> inteira (demora mais).</p>
+  <p class="nota" style="font-size:14px">O site lê os PDFs da pasta que você escolher <b>aqui mesmo no seu computador</b> (nada é enviado para fora), identifica o cliente de cada pasta, lê o <b>HISCON</b>, o <b>histórico de créditos</b>, os <b>extratos bancários</b> e os <b>contratos</b>, e compara com as ações já cadastradas e os processos. Pode escolher a pasta de um cliente, um lote (ex.: <b>C:\ADVOCACIA\LOTES</b>) ou a pasta <b>C:\ADVOCACIA</b> inteira. Na primeira vez a pasta inteira pode levar vários minutos; nas próximas, os PDFs já lidos são reaproveitados e fica bem mais rápido. Para os clientes da parceria, rode também na pasta do Drive (<b>H:\Meu Drive\CLIENTES</b>).</p>
   <p class="meta" style="margin:6px 0 0">É uma triagem automática: ela aponta indícios, e cada ação entra como “A avaliar” para você conferir antes de ajuizar.</p>
   <div class="ferr" style="margin-top:10px">
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apOcr"> ler também PDFs escaneados (bem mais lento)</label>
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apTodos"> ler todos os PDFs (não só os com nome de extrato/contrato)</label>
   </div>
-  <div class="acoes"><button type="button" class="pri" id="apIr">📁 Escolher a pasta e analisar</button><button type="button" id="apCopiar">Copiar relatório</button></div>
+  <div class="acoes"><button type="button" class="pri" id="apIr">📁 Escolher a pasta e analisar</button><button type="button" id="apCopiar">Copiar relatório</button><button type="button" class="perigo oculto" id="apParar">Parar</button></div>
   <p id="apStatus" style="font-weight:600;margin:10px 0 0"></p>
   <div id="apRes"></div>
   <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri oculto" id="apAddTudo">Adicionar as marcadas às ações cabíveis</button></div></div>
@@ -1513,16 +1513,21 @@ const AN = (() => {
 })();
 
 // ===== Analisar as pastas dos clientes (lê os PDFs no próprio computador; nada é enviado) =====
-const PULAR_PASTA = /^(\.|node_modules$|pjecalc|automa[cç][aã]o claude$|imagens$|modelos$|postagens$|posts$|visual law$|jurisprud|programa$|pendrive$|chatgpt$|minhacasa$|nota fiscal$|nova pasta$)/i;
+const PULAR_PASTA = /^(\.|\$|node_modules$|pjecalc|automa[cç][aã]o claude$|imagens$|modelos|postagens$|posts$|visual law$|jurisprud|programa$|pendrive$|chatgpt$|minhacasa$|nota fiscal$|peti[cç][oõ]es|peticoes|canivete|documentos vitor$|escritorio rotina$|novo escritorio|pimpim$|windows$|program files|appdata$)/i;
 const NOME_UTIL = /hiscon|empr[eé]stimo|emprestimo|extrato|hist[oó]rico|cr[eé]dito|contrato|ccb|fatura|multiextrato|benef|consig|cart[aã]o|seguro|proposta|termo|cedula|c[eé]dula/i;
-const normPasta = n => semAcento(n).toUpperCase().replace(/\s*-\s*(ATIVO|INATIVO|SEM PROCESSO|ENCERRADO|PARCERIA.*)$/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const normPasta = n => semAcento(n).toUpperCase().replace(/\(.*?\)/g, ' ').replace(/\s+-\s+(ATIVO|INATIVO|SEM PROCESSO|ENCERRADO|PARCERIA)\b.*$/, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const DESCR_PASTA = /^(BANCARIO|EMPRESTIMOS?|FACE|FACEBOOK|JUSBRASIL|FGTS|INSS|PREVIDENCIARIO|TRABALHISTA|LIGHT|CLIENTE|INDICACAO|DA|DE|DO|DAS|DOS|E)$/;
+const tokensNome = n => normPasta(n).split(' ').filter(w => w.length > 1 && !DESCR_PASTA.test(w));
 function clientePorPasta(nome) {
   const n = normPasta(nome); if (n.length < 5) return null;
   const porLocal = dados.clis.find(c => String(c.pasta_local || '').split('\n').some(x => normPasta(x.trim().split(/[\\/]/).pop() || '') === n));
   if (porLocal) return porLocal;
   const ex = dados.clis.find(c => normPasta(c.nome) === n); if (ex) return ex;
   const parc = dados.clis.filter(c => { const cn = normPasta(c.nome); return n.length >= 8 && cn.length >= 8 && (cn.startsWith(n + ' ') || n.startsWith(cn + ' ')); });
-  return parc.length === 1 ? parc[0] : null;
+  if (parc.length === 1) return parc[0];
+  const tp = new Set(tokensNome(nome));
+  const sub = dados.clis.filter(c => { const tc = tokensNome(c.nome); return tc.length >= 3 && tc.every(w => tp.has(w)); });
+  return sub.length === 1 ? sub[0] : null;
 }
 function clientePorDoc(r) {
   const cpf = so(r.cpf || ''), nb = so(r.nb || ''), nm = normPasta(r.nome || '');
@@ -1549,7 +1554,11 @@ async function paginasPdf(f, ocr, prog) {
   }
   pdf.destroy(); return pags;
 }
-let analiseRes = [];
+let analiseRes = [], cancelarAn = false;
+const idbAn = () => new Promise((ok, err) => { const r = indexedDB.open('vy-analise', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs'); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+async function cacheLer(db, k) { return new Promise(ok => { try { const q = db.transaction('docs').objectStore('docs').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch { ok(null); } }); }
+async function cacheGravar(db, k, v) { try { db.transaction('docs', 'readwrite').objectStore('docs').put(v, k); } catch { } }
+async function impressao(f) { const b = new Uint8Array(await f.slice(Math.max(0, f.size - 2048)).arrayBuffer()); let h = 2166136261; for (const x of b) { h ^= x; h = Math.imul(h, 16777619) >>> 0; } return f.size + ':' + h.toString(36); }
 function situacaoSug(sg, cliId) {
   if (sg.informativo) return { k: 'info', txt: 'Informativo (não vira ação sozinho)' };
   const dig = so(sg.contrato || ''), kr = chaveReu(sg.reu);
@@ -1568,9 +1577,19 @@ async function analisarPastas() {
   try {
     const lista = await listarPdfs(raiz, todos), uteis = lista.filter(x => x.util);
     const grupos = new Map(), semCli = new Map(), pulados = lista.length - uteis.length; let n = 0, escaneados = 0, erros = 0;
+    let db = null; try { db = await idbAn(); } catch { }
+    const vistos = new Set(); let repetidos = 0, doCache = 0; cancelarAn = false; $('apParar').classList.remove('oculto');
     for (const x of uteis) {
+      if (cancelarAn) break;
       n++; st.textContent = `Lendo ${n} de ${uteis.length}: ${x.caminho.slice(-1)[0]} / ${x.nome}`;
-      let r, pags; try { const f = await x.pegar(); if (f.size > 25e6) continue; pags = await paginasPdf(f, ocr, t => { st.textContent = `Lendo ${n} de ${uteis.length}: ${x.nome} — ${t}`; }); r = AN.classificar(pags, x.nome); } catch (e) { erros++; continue; }
+      let r; try {
+        const f = await x.pegar(); if (f.size > 25e6) continue;
+        const imp = await impressao(f); if (vistos.has(imp)) { repetidos++; continue; } vistos.add(imp);
+        const ck = 'v1|' + imp + '|' + (ocr ? 'o' : '');
+        r = db && await cacheLer(db, ck);
+        if (r) doCache++;
+        else { const pags = await paginasPdf(f, ocr, t => { st.textContent = `Lendo ${n} de ${uteis.length}: ${x.nome} — ${t}`; }); r = AN.classificar(pags, x.nome); if (db) cacheGravar(db, ck, r); }
+      } catch (e) { erros++; continue; }
       if (r.tipoDoc === 'sem_texto') escaneados++;
       let cli = null; for (let i = x.caminho.length - 1; i >= 0 && !cli; i--) cli = clientePorPasta(x.caminho[i]);
       const cDoc = clientePorDoc(r); let aviso2 = '';
@@ -1578,7 +1597,7 @@ async function analisarPastas() {
       cli = cDoc || cli;
       const doc = { arq: x.nome, pasta: x.caminho.join(' \\ '), r, aviso: aviso2 };
       if (cli) { if (!grupos.has(cli.id)) grupos.set(cli.id, []); grupos.get(cli.id).push(doc); }
-      else { const k = x.caminho.join(' \\ '); if (!semCli.has(k)) semCli.set(k, []); semCli.get(k).push(doc); }
+      else if (!['outro', 'sem_texto', 'cnis'].includes(r.tipoDoc)) { const k = r.nome ? r.nome.trim().toUpperCase() : 'Pasta ' + x.caminho.join(' \\ '); if (!semCli.has(k)) semCli.set(k, []); semCli.get(k).push(doc); }
     }
     analiseRes = [...grupos.entries()].map(([cid, docs]) => {
       const c = cliPorId(cid), sugs = AN.sugestoes(docs, c).map(sg => ({ ...sg, st: situacaoSug(sg, cid) }));
@@ -1589,12 +1608,12 @@ async function analisarPastas() {
       return { c, docs, sugs, falta };
     }).sort((a, b) => b.sugs.filter(s => s.st.k === 'nova').length - a.sugs.filter(s => s.st.k === 'nova').length || ordNome(a.c.nome, b.c.nome));
     const novas = analiseRes.reduce((s, g) => s + g.sugs.filter(x => x.st.k === 'nova').length, 0);
-    st.textContent = `Pronto: ${uteis.length} PDF(s) lidos de ${analiseRes.length} cliente(s). ${novas} ação(ões) nova(s) encontrada(s).${escaneados ? ` ${escaneados} PDF(s) escaneado(s) sem texto${ocr ? '' : ' (marque “ler PDFs escaneados” para tentar)'}.` : ''}${pulados ? ` ${pulados} PDF(s) ignorado(s) pelo nome.` : ''}${erros ? ` ${erros} com erro de leitura.` : ''}`;
+    st.textContent = `Pronto: ${uteis.length} PDF(s) lidos de ${analiseRes.length} cliente(s). ${novas} ação(ões) nova(s) encontrada(s).${escaneados ? ` ${escaneados} PDF(s) escaneado(s) sem texto${ocr ? '' : ' (marque “ler PDFs escaneados” para tentar)'}.` : ''}${pulados ? ` ${pulados} PDF(s) ignorado(s) pelo nome.` : ''}${repetidos ? ` ${repetidos} cópia(s) repetida(s) puladas.` : ''}${doCache ? ` ${doCache} já lido(s) antes (reaproveitado).` : ''}${erros ? ` ${erros} com erro de leitura.` : ''}${cancelarAn ? ' Análise interrompida: mostrando o que foi lido até agora.' : ''}`;
     $('apRes').innerHTML = analiseRes.map((g, gi) => cartaoAnalise(g, gi)).join('') +
-      (semCli.size ? `<div class="item" style="margin-top:10px"><b>Pastas sem cliente identificado no sistema (${semCli.size})</b><div class="meta">Cadastre o cliente (ou preencha a “pasta local” na ficha) e rode de novo.</div><ul style="margin:6px 0 0;padding-left:18px">${[...semCli.entries()].slice(0, 40).map(([k, d]) => `<li class="meta">${esc(k)} — ${d.length} PDF(s)${d.some(x => x.r.tipoDoc === 'hiscon') ? ' · tem HISCON' : ''}</li>`).join('')}</ul></div>` : '') ||
+      (semCli.size ? `<div class="item" style="margin-top:10px"><b>Documentos de pessoas que não encontrei no sistema (${semCli.size})</b><div class="meta">Cadastre o cliente (ou preencha a “pasta local” na ficha) e rode de novo. Aqui só aparecem HISCONs, históricos de créditos, extratos e contratos.</div><ul style="margin:6px 0 0;padding-left:18px">${[...semCli.entries()].slice(0, 40).map(([k, d]) => `<li class="meta"><b>${esc(k)}</b> — ${d.length} PDF(s)${d.some(x => x.r.tipoDoc === 'hiscon') ? ' · tem HISCON' : ''} · em ${esc([...new Set(d.map(x => x.pasta))].join('; '))}</li>`).join('')}</ul></div>` : '') ||
       '<div class="vazio">Nenhum documento de cliente encontrado nessa pasta.</div>';
     $('apAddTudo').classList.toggle('oculto', !novas);
-  } catch (e) { falhou(e); } finally { $('apIr').disabled = false; }
+  } catch (e) { falhou(e); } finally { $('apIr').disabled = false; $('apParar').classList.add('oculto'); }
 }
 function cartaoAnalise(g, gi) {
   const cor = { nova: 'confirmado', ja: 'lida', proc: 'estimado', info: 'cancelado' };
@@ -1629,6 +1648,7 @@ async function adicionarAnalise() {
 }
 $('acAnalisar').addEventListener('click', () => { $('apStatus').textContent = ''; $('apRes').innerHTML = ''; $('apAddTudo').classList.add('oculto'); $('dPastas').showModal(); });
 $('apIr').addEventListener('click', analisarPastas);
+$('apParar').addEventListener('click', () => { cancelarAn = true; $('apStatus').textContent += ' — parando...'; });
 $('apAddTudo').addEventListener('click', adicionarAnalise);
 $('apCopiar').addEventListener('click', async () => {
   if (!analiseRes.length) return aviso('Rode a análise primeiro.', true);
