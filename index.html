@@ -197,11 +197,11 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Dia a dia</span>
     <a href="#painel">Painel</a><a href="#agenda">Agenda</a><a href="#tarefas">Tarefas</a><a href="#prazos">Prazos</a><a href="#publicacoes">Publicações</a><a href="#movimentacoes">Movimentações</a>
     <span class="grp">Carteira</span>
-    <a href="#atendimentos">Atendimentos</a><a href="#clientes">Clientes</a><a href="#processos">Processos</a>
+    <a href="#atendimentos">Atendimentos</a><a href="#clientes">Clientes</a><a href="#processos">Processos</a><a href="#acoes">Ações cabíveis</a>
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-19 (etapa 14.2)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -307,7 +307,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
   <div id="cTagsBox" style="max-width:720px;margin-bottom:14px"><label>Etiquetas</label><div id="cTags"></div></div>
   <div class="abas" id="cAbas">
     <button data-aba="cadastro" class="ativo">Cadastro</button><button data-aba="documentos">Documentos</button>
-    <button data-aba="processos">Processos</button><button data-aba="agenda">Agenda e tarefas</button><button data-aba="financeiro">Financeiro</button><button data-aba="historico">Histórico</button>
+    <button data-aba="processos">Processos</button><button data-aba="acoes">Ações cabíveis</button><button data-aba="agenda">Agenda e tarefas</button><button data-aba="financeiro">Financeiro</button><button data-aba="historico">Histórico</button>
   </div>
   <div id="cConflitos"></div>
   <form id="fCliente" class="ficha" data-aba="cadastro" novalidate></form>
@@ -325,6 +325,11 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <div class="ferr"><button class="pri" id="cProcNovo">Novo processo deste cliente</button></div>
     <div id="cProcs"></div>
   </div>
+  <div data-aba="acoes" class="oculto">
+    <p class="meta" style="margin:0 0 8px">Ações possíveis para este cliente que ainda não foram ajuizadas.</p>
+    <div class="ferr"><button class="pri" id="cAcNova">Nova ação cabível</button><button id="cAcClaude">Pedir análise ao Claude (copiar)</button><label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="cAcTodas"> mostrar ajuizadas e descartadas</label></div>
+    <div id="cAcoesCab" class="lista"></div>
+  </div>
   <div data-aba="agenda" class="oculto">
     <div class="ferr"><button id="cCompNovo">Novo compromisso</button><button class="pri" id="cTarNova">Nova tarefa</button></div>
     <h2 class="sec">Compromissos</h2><div id="cComps"></div>
@@ -337,6 +342,20 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <h2 class="sec">Contratos</h2><div id="cConts"></div>
     <h2 class="sec">Lançamentos</h2><div id="cLancs"></div>
   </div>
+</section>
+
+<section id="v-acoes" class="vista">
+  <h1>Ações cabíveis</h1><p>Ações possíveis para cada cliente que <b>ainda não foram ajuizadas</b>, com a explicação de cada uma. Quando ajuizar, clique em <b>Já ajuizei</b> e ela sai da lista.</p>
+  <div class="cards" id="acCards"></div>
+  <div class="ferr">
+    <div><label for="acBusca">Buscar (cliente, CPF, réu, contrato)</label><input id="acBusca" type="search"></div>
+    <div><label for="acSit">Situação</label><select id="acSit"><option value="abertas">Possíveis (não ajuizadas)</option><option value="pronta">Prontas para ajuizar</option><option value="aguardando_documentos">Aguardando documentos</option><option value="a_avaliar">A avaliar</option><option value="ajuizada">Já ajuizadas</option><option value="descartada">Descartadas</option><option value="">Todas</option></select></div>
+    <div><label for="acTipo">Tipo</label><select id="acTipo"></select></div>
+    <div><label for="acPri">Prioridade</label><select id="acPri"><option value="">Todas</option><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></select></div>
+    <button id="acImportar">Importar do Claude</button>
+    <button class="pri" id="acNova">Nova ação</button>
+  </div>
+  <div id="acLista"></div>
 </section>
 
 <section id="v-financeiro" class="vista">
@@ -502,6 +521,20 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="grade" id="tarCampos"></div>
   <div class="rodape"><button type="button" class="perigo" id="tarExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button type="button" id="tarConcluir" style="background:#e7f2e9;border-color:#9cc8a4;color:#24603a;font-weight:700">✓ Concluída</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
+<dialog id="dAcao"><form method="dialog" id="fAcao">
+  <h3 id="dAcaoTit">Ação cabível</h3>
+  <div class="vinc" id="acaoInfo" style="margin-top:10px;font-size:14px;line-height:1.5"></div>
+  <div class="grade" id="acaoCampos"></div>
+  <div class="rodape"><button type="button" class="perigo" id="acaoExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+<dialog id="dAjuiz"><form method="dialog" id="fAjuiz">
+  <h3>Marcar como ajuizada</h3>
+  <p id="ajzInfo" style="font-weight:600;margin:10px 0 0"></p>
+  <label for="ajzProc">Processo desta ação</label><select id="ajzProc"></select>
+  <label for="ajzData">Data do ajuizamento</label><input id="ajzData" type="date">
+  <p class="meta">A ação sai da lista de ações possíveis. Se o processo ainda não está no sistema, cadastre-o primeiro.</p>
+  <div class="rodape"><button type="button" id="ajzNovoProc">Cadastrar o processo</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Confirmar</button></div></div>
+</form></dialog>
 <dialog id="dAtiv"><form method="dialog" id="fAtiv">
   <h3>Criar tarefa a partir da publicação</h3>
   <p class="meta" id="atPub" style="margin:6px 0 0"></p>
@@ -577,7 +610,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 </form></dialog>
 <dialog id="dImp"><form method="dialog" id="fImp">
   <h3>Importar dados do Claude</h3>
-  <p class="nota" style="font-size:14px">Envie os documentos do cliente para o Claude e peça: <b>“gere o código de cadastro do VY Gestão”</b>. Cole aqui o código que ele devolver. Se o CPF já estiver cadastrado, o sistema só completa os campos vazios e mostra as diferenças para você decidir.</p>
+  <p class="nota" style="font-size:14px">Envie os documentos do cliente para o Claude e peça: <b>“gere o código de cadastro do VY Gestão”</b>. Para ações cabíveis, peça: <b>“gere o código de ações cabíveis do VY Gestão”</b>. Cole aqui o código que ele devolver. Se o CPF já estiver cadastrado, o sistema só completa os campos vazios e mostra as diferenças para você decidir.</p>
   <label for="impTexto">Código gerado pelo Claude</label>
   <textarea id="impTexto" rows="9" placeholder='{"vy_gestao":"cliente","dados":{"nome":"..."}}'></textarea>
   <div id="impErro" class="msg erro oculto" style="margin-top:10px"></div>
@@ -803,6 +836,8 @@ async function carregarTudo() {
     pt.sort((x, y) => ordNome(x.nome, y.nome));
     c.sort((x, y) => ordNome(x.nome, y.nome));
     et.sort((x, y) => ordNome(x.nome, y.nome));
+    const ac = await sb.from('acoes_cabiveis').select('*').order('criado_em');
+    dados.acoesSemTabela = !!ac.error; dados.acoes = ac.error ? [] : ac.data;
     dados = { ...dados, pubs: p, prazos: z, procs: r, clis: c, advs: a, lancs: l, conts: k, ets: et, cliEts: ce, procEts: pe, atends: at, comps: co, tarefas: ta, notas: an, partes: pt, procPartes: pp, feriados: fe || [], andams: am || [] };
   } catch (e) { falhou(e); }
 }
@@ -820,11 +855,11 @@ function rota() {
   if (h.startsWith('cliente-')) { v = 'cliente'; abrirCliente(h.slice(8)); }
   else if (h.startsWith('processo-')) { v = 'processo'; procAtual = h.slice(9); }
   else if (h.startsWith('parados-')) { v = 'processos'; procTipo = 'judicial'; $('procParF').value = h.slice(8); $('procSitF').value = 'ativo'; $('procAbas').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x.dataset.tipo === 'judicial')); }
-  else if (['painel', 'agenda', 'tarefas', 'atendimentos', 'publicacoes', 'prazos', 'processos', 'clientes', 'financeiro', 'movimentacoes'].includes(h)) v = h;
+  else if (['painel', 'agenda', 'tarefas', 'atendimentos', 'publicacoes', 'prazos', 'processos', 'clientes', 'financeiro', 'movimentacoes', 'acoes'].includes(h)) v = h;
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('oculto', s.id !== 'v-' + v));
   const menu = v === 'cliente' ? 'clientes' : v === 'processo' ? 'processos' : v;
   document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + menu));
-  ({ painel: rPainel, agenda: rAgenda, tarefas: rTarefas, atendimentos: rAtends, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, clientes: rClis, financeiro: rFin, movimentacoes: rMovs, processo: rProcesso, cliente: () => {} })[v]();
+  ({ painel: rPainel, agenda: rAgenda, tarefas: rTarefas, atendimentos: rAtends, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, acoes: rAcoes, clientes: rClis, financeiro: rFin, movimentacoes: rMovs, processo: rProcesso, cliente: () => {} })[v]();
   window.scrollTo(0, 0); document.body.classList.remove('menu-aberto');
 }
 addEventListener('hashchange', () => { if (!$('app').classList.contains('oculto')) rota(); });
@@ -1022,6 +1057,250 @@ async function mudarStatus(id, status) {
   const { error } = await sb.from('publicacoes').update({ status }).eq('id', id);
   if (error) return falhou(error);
   dados.pubs.find(p => p.id === id).status = status; rota();
+}
+
+// ===== Ações cabíveis (possíveis e ainda NÃO ajuizadas) =====
+const CAT_ACOES = {
+  revisional_consignado: { nome: 'Revisional de consignado (juros acima do teto do INSS)', area: 'Bancário',
+    trata: 'O banco cobrou, no empréstimo consignado descontado do benefício do INSS, juros (e encargos que entram no Custo Efetivo Total) acima do teto fixado pelo INSS/CNPS para a época do contrato. A ação pede que a taxa seja limitada ao teto e que o que foi pago a mais seja devolvido.',
+    pede: 'Limitar os juros ao teto vigente na data do contrato; recalcular as parcelas; devolver o que foi pago a mais (em dobro, se cabível); danos morais.',
+    docs: 'Contrato (CCB), HISCON, extrato do benefício, documentos pessoais, comprovante de residência.',
+    base: 'Lei 10.820/2003, art. 6º; ADI 7.759 (STF); IN PRES/INSS 138/2022; CDC, arts. 6º, III e V, 42, parágrafo único, e 51, IV.',
+    alerta: 'Conferir no contrato a taxa e o CET contratados e o teto da resolução do CNPS vigente na data da contratação.' },
+  rmc: { nome: 'Cartão consignado RMC (vendido como empréstimo)', area: 'Bancário',
+    trata: 'O cliente pensava ter feito um empréstimo comum, mas o banco lançou um cartão de crédito consignado (RMC). O desconto mínimo mensal quase não abate a dívida, que fica praticamente sem fim.',
+    pede: 'Declarar a nulidade ou converter em empréstimo consignado comum; parar os descontos; devolver o que foi pago a mais; danos morais.',
+    docs: 'HISCON (mostra a reserva RMC), faturas/contrato do cartão, extrato do benefício, documentos pessoais.',
+    base: 'CDC, arts. 6º, III, 39, IV, 42, parágrafo único, e 52; IN PRES/INSS 138/2022.',
+    alerta: 'Conferir se há suspensão por tema repetitivo em vigor (o escritório tem casos de RMC/RCC suspensos pelo Tema 1.414/STJ).' },
+  rcc: { nome: 'Cartão benefício consignado RCC (vendido como empréstimo)', area: 'Bancário',
+    trata: 'Igual ao RMC, mas na reserva do "cartão benefício" (RCC). O cliente não pediu um cartão, ou não foi informado de que era um cartão com desconto mínimo, e a dívida não diminui.',
+    pede: 'Declarar a nulidade ou converter em empréstimo comum; parar os descontos; devolver o que foi pago a mais; danos morais.',
+    docs: 'HISCON (reserva RCC), faturas/contrato, extrato do benefício, documentos pessoais.',
+    base: 'CDC, arts. 6º, III, 39, IV, 42, parágrafo único, e 52; IN PRES/INSS 138/2022.',
+    alerta: 'Conferir se há suspensão por tema repetitivo em vigor (Tema 1.414/STJ) e se RMC e RCC estão no mesmo banco.' },
+  seguro_prestamista: { nome: 'Seguro prestamista embutido (venda casada)', area: 'Bancário',
+    trata: 'Junto com o empréstimo, o banco incluiu um seguro (prestamista ou "proteção financeira") que o cliente não pediu ou não pôde escolher. O valor do seguro foi financiado e aumentou a dívida.',
+    pede: 'Declarar a nulidade do seguro; devolver o valor do seguro e os juros cobrados sobre ele (em dobro, se cabível); danos morais.',
+    docs: 'Contrato (CCB) com o valor do seguro, termo de adesão do seguro (se houver), HISCON/extratos, documentos pessoais.',
+    base: 'CDC, arts. 6º, III, 39, I, e 42, parágrafo único.',
+    alerta: 'Conferir no termo do seguro se havia opção de outra seguradora e se o campo veio pré-marcado.' },
+  prorrogacao_automatica: { nome: 'Renovação/"prorrogação automática" de empréstimo não pedida', area: 'Bancário',
+    trata: 'O banco renovou ou "prorrogou automaticamente" o empréstimo (ex.: Empréstimo Resolve) sem pedido do cliente, criando um novo contrato e novos descontos.',
+    pede: 'Declarar a nulidade da renovação; parar os descontos; devolver os valores (em dobro, se cabível); danos morais.',
+    docs: 'Extratos com os descontos, comprovante da renovação/contrato, documentos pessoais.',
+    base: 'CDC, arts. 39, III, e 42, parágrafo único.',
+    alerta: 'Identificar o número do contrato renovado e a data do primeiro desconto novo.' },
+  revisional_emprestimo: { nome: 'Revisional de empréstimo pessoal (juros abusivos)', area: 'Bancário',
+    trata: 'Empréstimo pessoal (não consignado) com juros muito acima da média de mercado para a mesma modalidade e época, ou com encargos não informados.',
+    pede: 'Reduzir os juros ao patamar de mercado; recalcular a dívida; devolver o que foi pago a mais.',
+    docs: 'Contrato com taxa e CET, extratos dos pagamentos, documentos pessoais.',
+    base: 'CDC, arts. 6º, V, e 51, IV.',
+    alerta: 'Comparar com a série oficial do Banco Central da modalidade e da época. Ficar acima da média não basta, por si só, para provar abuso.' },
+  desconto_associativo: { nome: 'Desconto de associação/sindicato no benefício', area: 'Bancário / Previdenciário',
+    trata: 'Aparece no extrato do INSS um desconto mensal de associação ou sindicato que o cliente não autorizou.',
+    pede: 'Cancelar os descontos; devolver os valores (em dobro, se cabível); danos morais.',
+    docs: 'Extrato do benefício com o desconto (código e nome da entidade), documentos pessoais.',
+    base: 'CDC, arts. 14, 39, III, e 42, parágrafo único.',
+    alerta: 'Avaliar se o INSS também deve figurar no polo passivo (competência da Justiça Federal).' },
+  tarifas_conta: { nome: 'Tarifas/cesta de serviços indevidas na conta', area: 'Bancário',
+    trata: 'O banco cobra tarifas ou "cesta de serviços" na conta onde o cliente recebe salário ou benefício, sem contratação clara.',
+    pede: 'Parar as cobranças; devolver os valores dos últimos anos (em dobro, se cabível); danos morais.',
+    docs: 'Extratos bancários (idealmente de vários meses), documentos pessoais.',
+    base: 'Resolução CMN 3.919/2010 (serviços essenciais gratuitos); CDC, arts. 6º, III, e 42, parágrafo único.',
+    alerta: 'Separar o que é conta-salário de conta comum: o fundamento muda.' },
+  venda_casada: { nome: 'Venda casada (pacote, capitalização, outros produtos)', area: 'Bancário',
+    trata: 'O banco condicionou o empréstimo ou a conta à compra de outro produto (pacote de benefícios, título de capitalização, assistência etc.).',
+    pede: 'Cancelar o produto; devolver os valores; danos morais.',
+    docs: 'Contrato/extratos mostrando o produto cobrado, documentos pessoais.',
+    base: 'CDC, arts. 39, I, e 42, parágrafo único.', alerta: '' },
+  iof: { nome: 'IOF cobrado a mais ou em duplicidade', area: 'Bancário',
+    trata: 'No contrato aparece IOF cobrado duas vezes, ou sobre valores que não deveriam sofrer o imposto (ex.: sobre o seguro embutido ou em refinanciamento).',
+    pede: 'Devolver o IOF cobrado indevidamente e os encargos sobre ele.',
+    docs: 'Contrato com o quadro de valores (IOF, seguro, valor liberado), documentos pessoais.',
+    base: 'CDC, art. 42, parágrafo único.', alerta: 'Conferir o cálculo do IOF no quadro do contrato antes de ajuizar.' },
+  exibicao_documentos: { nome: 'Exibição de documentos (banco não entregou o contrato)', area: 'Bancário',
+    trata: 'O cliente pediu ao banco a cópia do contrato e o banco não entregou. A ação obriga o banco a apresentar os documentos, que servirão para as outras ações.',
+    pede: 'Exibição do contrato, das gravações e dos registros da contratação; danos morais, se cabíveis.',
+    docs: 'Comprovante do pedido feito ao banco (ex.: consumidor.gov.br) sem resposta, documentos pessoais.',
+    base: 'CPC, arts. 396 e seguintes; CDC, art. 6º, III.', alerta: 'Comprovar o pedido prévio ao banco e o prazo sem resposta.' },
+  emprestimo_nao_contratado: { nome: 'Empréstimo não contratado / fraude', area: 'Bancário',
+    trata: 'Apareceu um empréstimo ou cartão que o cliente não contratou (fraude), com descontos no benefício ou na conta.',
+    pede: 'Declarar a inexistência do contrato; parar os descontos; devolver os valores (em dobro, se cabível); danos morais.',
+    docs: 'HISCON/extratos, boletim de ocorrência (se houver), documentos pessoais.',
+    base: 'CDC, arts. 14 e 42, parágrafo único; Súmula 479 do STJ.', alerta: 'Verificar se algum valor foi creditado na conta do cliente (pode ser preciso devolver ou compensar).' },
+  superendividamento: { nome: 'Superendividamento (repactuação das dívidas)', area: 'Bancário',
+    trata: 'As dívidas comprometem tanto a renda que o cliente não consegue pagar sem prejudicar o mínimo para viver. A ação busca um plano de pagamento com todos os credores.',
+    pede: 'Audiência de conciliação com os credores; plano de pagamento preservando o mínimo existencial.',
+    docs: 'Lista de todas as dívidas, contracheque/extrato do benefício, despesas básicas, documentos pessoais.',
+    base: 'CDC, arts. 104-A a 104-C (Lei 14.181/2021).', alerta: '' },
+  revisional_veiculo: { nome: 'Revisional de financiamento de veículo', area: 'Bancário',
+    trata: 'Financiamento de veículo com tarifas, seguros ou juros indevidos embutidos no valor financiado.',
+    pede: 'Excluir tarifas/seguros indevidos; revisar juros; recalcular parcelas; devolver o que foi pago a mais.',
+    docs: 'Contrato de financiamento, carnê/extrato de pagamentos, documentos pessoais.',
+    base: 'CDC, arts. 6º, V, 39, I, e 51, IV.', alerta: 'Atenção ao risco de busca e apreensão se o cliente estiver em atraso.' },
+  restituicao_inss_teto: { nome: 'Restituição de INSS pago acima do teto', area: 'Tributário / Previdenciário',
+    trata: 'O cliente teve dois ou mais vínculos ao mesmo tempo e a soma das contribuições ao INSS passou do teto. O que passou do teto pode ser devolvido.',
+    pede: 'Restituição das contribuições acima do teto dos últimos 5 anos, corrigidas.',
+    docs: 'Contracheques de todos os vínculos, CNIS, documentos pessoais.',
+    base: 'Lei 8.212/1991, art. 28, § 5º.', alerta: 'Ação contra a União, em regra no Juizado Especial Federal.' },
+  isencao_ir: { nome: 'Isenção de IR por doença grave', area: 'Tributário',
+    trata: 'Aposentado ou pensionista com doença grave prevista em lei tem direito a não pagar imposto de renda sobre o benefício, e a receber de volta o que pagou.',
+    pede: 'Reconhecer a isenção; restituir o IR retido nos últimos 5 anos.',
+    docs: 'Laudo médico com a doença e o CID, comprovantes de retenção de IR, documentos pessoais.',
+    base: 'Lei 7.713/1988, art. 6º, XIV.', alerta: 'Ação contra a União (e a fonte pagadora, se for o caso).' },
+  outra: { nome: 'Outra ação', area: '', trata: '', pede: '', docs: '', base: '', alerta: '' },
+};
+const SIT_ACAO = [['a_avaliar', 'A avaliar'], ['aguardando_documentos', 'Aguardando documentos'], ['pronta', 'Pronta para ajuizar'], ['ajuizada', 'Ajuizada'], ['descartada', 'Descartada']];
+const ABERTAS = ['a_avaliar', 'aguardando_documentos', 'pronta'];
+const rotSit = s => (SIT_ACAO.find(x => x[0] === s) || [, s])[1];
+const catDe = a => CAT_ACOES[a.tipo] || CAT_ACOES.outra;
+const brlAc = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+function chaveReu(r) {
+  const fora = /^(banco|bco|s\.?a\.?|sa|do|da|de|dos|das|brasil|financeira|credito|financiamento|investimento|cfi|sociedade|ltda|e|consignado|instituicao|pagamento|pagamentos|associacao|nacional)$/;
+  return semAcento(r || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !fora.test(w)).sort((a, b) => b.length - a.length)[0] || '';
+}
+function possivelDuplicada(a) {
+  const k = chaveReu(a.reu), num = so(a.contrato || ''); if (!k && num.length < 5) return [];
+  return procsDoCliente(a.cliente_id).filter(p => { const t = semAcento([p.polo_passivo, p.parte_contraria, p.titulo, p.observacoes].join(' ')).toLowerCase();
+    return (num.length >= 5 && so(t).includes(num)) || (k && new RegExp('\\b' + k + '\\b').test(t)); });
+}
+function cartaoAcao(a, comCliente = true) {
+  const c = catDe(a), cli = cliPorId(a.cliente_id), dup = ABERTAS.includes(a.situacao) ? possivelDuplicada(a) : [], proc = procPorId(a.processo_id);
+  const corSit = { pronta: 'confirmado', aguardando_documentos: 'estimado', a_avaliar: 'lida', ajuizada: 'ativo', descartada: 'cancelado' }[a.situacao];
+  return `<article class="item" data-acao="${esc(a.id)}" style="${a.prioridade === 'alta' && ABERTAS.includes(a.situacao) ? 'border-left:5px solid var(--verm)' : ''}">
+    <div class="topo"><span class="tit">${esc(a.titulo)}</span><span>${a.prioridade === 'alta' ? '<span class="tag pendente">prioridade alta</span> ' : ''}<span class="tag ${corSit}">${esc(rotSit(a.situacao))}</span></span></div>
+    <div class="meta">${[comCliente && cli ? `<a href="#cliente-${esc(cli.id)}" style="font-weight:600">${esc(cli.nome)}</a>` : '', c.area ? esc(c.area) : '', a.reu ? 'Réu: <b>' + esc(a.reu) + '</b>' : '', a.contrato ? 'Contrato: ' + esc(a.contrato) : '', a.valor_estimado ? 'Proveito estimado: ' + esc(brlAc(a.valor_estimado)) : ''].filter(Boolean).join(' · ')}</div>
+    ${dup.length ? `<div class="msg" style="margin-top:8px;border-color:#ecd9a0;background:#fffbea">⚠ Este cliente já tem processo contra esse réu: ${dup.map(p => `<a href="#processo-${esc(p.id)}">${esc(numProc(p))}</a>`).join(', ')}. Confira se esta ação já foi ajuizada; se sim, clique em <b>Já ajuizei</b>.</div>` : ''}
+    <div style="margin-top:8px"><b>Do que se trata:</b> ${esc(a.explicacao || c.trata || '—')}</div>
+    ${a.observacoes ? `<div style="margin-top:4px"><b>Por que cabe neste caso:</b> ${esc(a.observacoes)}</div>` : ''}
+    ${a.documentos_faltantes ? `<div style="margin-top:4px;color:#7a5a00"><b>📎 Falta:</b> ${esc(a.documentos_faltantes)}</div>` : ''}
+    ${a.situacao === 'ajuizada' ? `<div class="meta" style="margin-top:4px">Ajuizada${a.ajuizada_em ? ' em ' + esc(fmt(a.ajuizada_em)) : ''}${proc ? ` · <a href="#processo-${esc(proc.id)}">${esc(numProc(proc))}</a>` : ''}</div>` : ''}
+    ${a.situacao === 'descartada' && a.motivo_descarte ? `<div class="meta" style="margin-top:4px">Descartada: ${esc(a.motivo_descarte)}</div>` : ''}
+    <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--ouro);font-weight:600">Explicação completa</summary>
+      <div class="texto" style="white-space:normal">${c.pede ? `<p style="margin:0 0 6px"><b>O que se pede:</b> ${esc(c.pede)}</p>` : ''}${c.docs ? `<p style="margin:0 0 6px"><b>Documentos necessários:</b> ${esc(c.docs)}</p>` : ''}${c.base ? `<p style="margin:0 0 6px"><b>Base legal principal:</b> ${esc(c.base)}</p>` : ''}${c.alerta ? `<p style="margin:0"><b>Atenção:</b> ${esc(c.alerta)}</p>` : ''}${a.origem ? `<p class="meta" style="margin:6px 0 0">Origem: ${esc(a.origem)}</p>` : ''}</div></details>
+    <div class="acoes" style="margin-top:8px">
+      <button class="min" data-ac="editar">Editar</button>
+      ${ABERTAS.includes(a.situacao) ? `<button class="min pri" data-ac="ajuizei">✅ Já ajuizei</button><button class="min" data-ac="tarefa">📌 Criar tarefa</button><button class="min" data-ac="claude">✍️ Pedir a inicial ao Claude</button><button class="min perigo" data-ac="descartar">Descartar</button>` : `<button class="min" data-ac="reabrir">↺ Voltar para a lista</button>`}
+    </div></article>`;
+}
+function filtroAcoes(l, sit, tipo, pri, q) {
+  const qq = semAcento(q || '').toLowerCase();
+  return l.filter(a => (sit === 'abertas' ? ABERTAS.includes(a.situacao) : sit ? a.situacao === sit : true) && (!tipo || a.tipo === tipo) && (!pri || a.prioridade === pri) &&
+    (!qq || semAcento([a.titulo, a.reu, a.contrato, a.observacoes, cliPorId(a.cliente_id)?.nome, cliPorId(a.cliente_id)?.cpf].join(' ')).toLowerCase().includes(qq)));
+}
+const ordAcao = (a, b) => ({ alta: 0, normal: 1, baixa: 2 })[a.prioridade] - ({ alta: 0, normal: 1, baixa: 2 })[b.prioridade] || ABERTAS.indexOf(b.situacao) - ABERTAS.indexOf(a.situacao) || ordNome(a.titulo, b.titulo);
+function avisoSemTabela() { return dados.acoesSemTabela ? '<div class="msg erro" style="margin-bottom:12px">A tabela de ações cabíveis ainda não existe no banco. Rode o arquivo <b>etapa15_acoes_cabiveis.sql</b> no Supabase (SQL Editor → New query → Run) e atualize a página.</div>' : ''; }
+function rAcoes() {
+  $('acTipo').innerHTML = '<option value="">Todos os tipos</option>' + Object.entries(CAT_ACOES).map(([k, c]) => `<option value="${k}" ${k === $('acTipo').value ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+  const todas = dados.acoes || [], ab = todas.filter(a => ABERTAS.includes(a.situacao));
+  const nCli = new Set(ab.map(a => a.cliente_id)).size, soma = ab.reduce((s, a) => s + (Number(a.valor_estimado) || 0), 0);
+  $('acCards').innerHTML = [['Ações possíveis', ab.length, `${nCli} cliente(s)`, ''], ['Prontas para ajuizar', ab.filter(a => a.situacao === 'pronta').length, 'documentação completa', 'pronta'], ['Aguardando documentos', ab.filter(a => a.situacao === 'aguardando_documentos').length, 'pedir ao cliente', 'aguardando_documentos'], ['A avaliar', ab.filter(a => a.situacao === 'a_avaliar').length, 'conferir viabilidade', 'a_avaliar'], ['Proveito estimado', soma ? brlAc(soma) : '—', 'soma das possíveis', '']]
+    .map(([t, n, s, f]) => `<a class="card" href="javascript:void 0" data-acfilt="${f}"><div class="meta">${esc(t)}</div><div style="font-size:26px;font-weight:800">${esc(n)}</div><div class="meta">${esc(s)}</div></a>`).join('');
+  const l = filtroAcoes(todas, $('acSit').value, $('acTipo').value, $('acPri').value, $('acBusca').value);
+  const g = new Map(); for (const a of l) { if (!g.has(a.cliente_id)) g.set(a.cliente_id, []); g.get(a.cliente_id).push(a); }
+  const ordem = [...g.keys()].sort((x, y) => ordNome(cliPorId(x)?.nome, cliPorId(y)?.nome));
+  $('acLista').innerHTML = avisoSemTabela() + (ordem.map(cid => { const c = cliPorId(cid), as = g.get(cid).sort(ordAcao);
+    return `<div class="grupo"><h3>${c ? `<a href="#cliente-${esc(c.id)}">${esc(c.nome)}</a>` : 'Cliente removido'}<span class="meta">${as.length} ação(ões)</span>${c ? ` <button class="min" data-acnova="${esc(c.id)}">+ ação</button>` : ''}</h3><div class="lista">${as.map(a => cartaoAcao(a, false)).join('')}</div></div>`; }).join('') ||
+    `<div class="vazio">${$('acSit').value === 'abertas' ? 'Nenhuma ação possível pendente. Cadastre uma em “Nova ação” ou mande ao Claude os documentos do cliente (HISCON, extratos, contratos) e peça o “código de ações cabíveis do VY Gestão”.' : 'Nada encontrado com esses filtros.'}</div>`);
+}
+function rCliAcoes() {
+  const l = (dados.acoes || []).filter(a => a.cliente_id === clienteAtual), ver = $('cAcTodas').checked;
+  const ab = l.filter(a => ABERTAS.includes(a.situacao));
+  $('cAbas').querySelector('[data-aba=acoes]').textContent = `Ações cabíveis${ab.length ? ' (' + ab.length + ')' : ''}`;
+  const mostrar = (ver ? l : ab).sort(ordAcao);
+  $('cAcoesCab').innerHTML = avisoSemTabela() + (mostrar.map(a => cartaoAcao(a, false)).join('') || '<div class="vazio">Nenhuma ação possível pendente para este cliente.</div>');
+}
+const CAMPOS_ACAO = () => [
+  ['cliente_id', 'Cliente', 'cli'], ['tipo', 'Tipo de ação', 'sel', Object.entries(CAT_ACOES).map(([k, c]) => [k, c.nome])],
+  ['titulo', 'Título (como vai aparecer na lista)', 'text', 'inteira'], ['reu', 'Réu (banco, associação, União...)', 'text'], ['contrato', 'Contrato / benefício / referência', 'text'],
+  ['situacao', 'Situação', 'sel', SIT_ACAO.filter(x => x[0] !== 'ajuizada')], ['prioridade', 'Prioridade', 'sel', [['normal', 'Normal'], ['alta', 'Alta'], ['baixa', 'Baixa']]],
+  ['valor_estimado', 'Proveito econômico estimado (R$)', 'money'], ['origem', 'Origem (ex.: análise do HISCON)', 'text'],
+  ['explicacao', 'Do que se trata (linguagem simples)', 'textarea', 'inteira'], ['observacoes', 'Por que cabe neste caso (fatos do cliente)', 'textarea', 'inteira'],
+  ['documentos_faltantes', 'Documentos que faltam', 'textarea', 'inteira'],
+];
+let acaoEd = null;
+function abrirAcao(a, base = {}) {
+  acaoEd = a ? a.id : null; const v = a || { tipo: 'revisional_consignado', situacao: 'a_avaliar', prioridade: 'normal', ...base };
+  $('dAcaoTit').textContent = a ? 'Editar ação cabível' : 'Nova ação cabível';
+  montarForm($('acaoCampos'), CAMPOS_ACAO(), 'ac_', v);
+  if (a?.situacao === 'ajuizada') { $('ac_situacao').insertAdjacentHTML('beforeend', '<option value="ajuizada">Ajuizada</option>'); $('ac_situacao').value = 'ajuizada'; }
+  const info = () => { const c = CAT_ACOES[$('ac_tipo').value] || CAT_ACOES.outra;
+    $('acaoInfo').innerHTML = c.trata ? `<b>Do que se trata:</b> ${esc(c.trata)}<br><b>O que se pede:</b> ${esc(c.pede)}<br><b>Documentos:</b> ${esc(c.docs)}<br><b>Base legal principal:</b> ${esc(c.base)}${c.alerta ? '<br><b>Atenção:</b> ' + esc(c.alerta) : ''}` : 'Descreva a ação nos campos abaixo.'; };
+  let ant = v.tipo;
+  $('ac_tipo').addEventListener('change', () => { const n = CAT_ACOES[$('ac_tipo').value], o = CAT_ACOES[ant] || {};
+    if (!$('ac_titulo').value.trim() || $('ac_titulo').value === o.nome) $('ac_titulo').value = n.nome === 'Outra ação' ? '' : n.nome;
+    if (!$('ac_explicacao').value.trim() || $('ac_explicacao').value === o.trata) $('ac_explicacao').value = n.trata; ant = $('ac_tipo').value; info(); });
+  if (!a) { if (!$('ac_titulo').value) $('ac_titulo').value = CAT_ACOES[v.tipo].nome; if (!$('ac_explicacao').value) $('ac_explicacao').value = CAT_ACOES[v.tipo].trata; }
+  info(); $('acaoExcluir').classList.toggle('oculto', !a); $('dAcao').showModal();
+}
+$('fAcao').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return; e.preventDefault();
+  const reg = lerForm(CAMPOS_ACAO(), 'ac_');
+  if (!reg.cliente_id) return aviso('Escolha o cliente.', true); if (!reg.titulo) return aviso('Dê um título à ação.', true);
+  const { error } = await (acaoEd ? sb.from('acoes_cabiveis').update(reg).eq('id', acaoEd) : sb.from('acoes_cabiveis').insert(reg));
+  if (error) return error.code === '23505' ? aviso('Esta ação já está cadastrada para o cliente (mesmo tipo, réu e contrato).', true) : falhou(error);
+  $('dAcao').close(); aviso('Ação salva.'); await carregarTudo(); depoisAcao();
+});
+$('acaoExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; const { error } = await sb.from('acoes_cabiveis').delete().eq('id', acaoEd); if (error) return falhou(error); $('dAcao').close(); await carregarTudo(); depoisAcao(); });
+function depoisAcao() { if (location.hash.startsWith('#cliente-')) rCliAcoes(); else rota(); }
+let ajuizEd = null;
+function abrirAjuiz(a) {
+  ajuizEd = a; const ps = procsDoCliente(a.cliente_id), dup = possivelDuplicada(a);
+  $('ajzInfo').textContent = `${a.titulo}${a.reu ? ' — ' + a.reu : ''}`;
+  $('ajzProc').innerHTML = '<option value="">— ainda não cadastrei o processo —</option>' + ps.sort((x, y) => ordNome(numProc(x), numProc(y))).map(p => `<option value="${esc(p.id)}" ${dup[0]?.id === p.id ? 'selected' : ''}>${esc(rotuloProc(p))}</option>`).join('');
+  $('ajzData').value = isoLocal(hoje()); $('dAjuiz').showModal();
+}
+$('fAjuiz').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return; e.preventDefault();
+  const { error } = await sb.from('acoes_cabiveis').update({ situacao: 'ajuizada', processo_id: $('ajzProc').value || null, ajuizada_em: $('ajzData').value || isoLocal(hoje()) }).eq('id', ajuizEd.id);
+  if (error) return falhou(error); $('dAjuiz').close(); aviso('Marcada como ajuizada: saiu da lista de ações possíveis.'); await carregarTudo(); depoisAcao();
+});
+$('ajzNovoProc').addEventListener('click', () => { const a = ajuizEd; $('dAjuiz').close(); abrirProc(null, { tipo: 'judicial', cliente_id: a.cliente_id, titulo: a.titulo, polo_passivo: a.reu || '' }); aviso('Depois de salvar o processo, clique de novo em “Já ajuizei” e escolha-o.'); });
+function pedidoInicial(a) {
+  const c = cliPorId(a.cliente_id) || {}, k = catDe(a);
+  return `Claude, elabore a petição inicial desta ação para o cliente ${c.nome || ''}${c.cpf ? ' (CPF ' + c.cpf + ')' : ''}, seguindo as regras e o modelo visual do escritório.\n\nAção: ${a.titulo}\nRéu: ${a.reu || '(a definir)'}\nContrato/referência: ${a.contrato || '(conferir nos documentos)'}\nDo que se trata: ${a.explicacao || k.trata}\nPor que cabe neste caso: ${a.observacoes || '(analisar nos documentos)'}\nO que se pede (padrão): ${k.pede}\nBase legal principal (conferir): ${k.base}\n${k.alerta ? 'Atenção: ' + k.alerta + '\n' : ''}${a.documentos_faltantes ? 'Documentos que ainda faltam: ' + a.documentos_faltantes + '\n' : ''}${c.pasta_local ? 'Pasta do cliente: ' + c.pasta_local + '\n' : ''}Cidade/UF do cliente: ${[c.cidade, c.uf].filter(Boolean).join('/') || '(conferir)'}${c.data_nascimento ? ' · nascimento ' + fmt(c.data_nascimento) : ''}\n\nAnalise os documentos antes de redigir e não invente fatos nem jurisprudência.`;
+}
+document.addEventListener('click', async e => {
+  const f = e.target.closest('[data-acfilt]'); if (f) { e.preventDefault(); $('acSit').value = f.dataset.acfilt || 'abertas'; rAcoes(); return; }
+  const n = e.target.closest('[data-acnova]'); if (n) return abrirAcao(null, { cliente_id: n.dataset.acnova });
+  const b = e.target.closest('[data-ac]'), art = e.target.closest('[data-acao]'); if (!b || !art) return;
+  const a = (dados.acoes || []).find(x => x.id === art.dataset.acao); if (!a) return;
+  const ac = b.dataset.ac;
+  if (ac === 'editar') abrirAcao(a);
+  else if (ac === 'ajuizei') abrirAjuiz(a);
+  else if (ac === 'tarefa') abrirTar(null, { titulo: 'Ajuizar: ' + a.titulo + (a.reu ? ' x ' + a.reu : ''), cliente_id: a.cliente_id, prioridade: a.prioridade === 'alta' ? 'alta' : 'normal', descricao: [a.contrato ? 'Contrato: ' + a.contrato : '', a.documentos_faltantes ? 'Falta: ' + a.documentos_faltantes : ''].filter(Boolean).join('\n') });
+  else if (ac === 'claude') { const t = pedidoInicial(a); try { await navigator.clipboard.writeText(t); aviso('Pedido copiado. Cole numa conversa com o Claude junto com os documentos.'); } catch { prompt('Copie o texto (Ctrl + C):', t); } }
+  else if (ac === 'descartar') { const m = prompt('Por que esta ação não cabe? (fica registrado)'); if (m === null) return; const { error } = await sb.from('acoes_cabiveis').update({ situacao: 'descartada', motivo_descarte: m.trim() || null }).eq('id', a.id); if (error) return falhou(error); await carregarTudo(); depoisAcao(); aviso('Ação descartada: saiu da lista.'); }
+  else if (ac === 'reabrir') { const { error } = await sb.from('acoes_cabiveis').update({ situacao: 'a_avaliar', processo_id: null, ajuizada_em: null, motivo_descarte: null }).eq('id', a.id); if (error) return falhou(error); await carregarTudo(); depoisAcao(); }
+});
+['acSit', 'acTipo', 'acPri'].forEach(i => $(i).addEventListener('change', rAcoes)); $('acBusca').addEventListener('input', rAcoes);
+$('acNova').addEventListener('click', () => abrirAcao(null)); $('acImportar').addEventListener('click', () => abrirImport());
+$('cAcNova').addEventListener('click', () => abrirAcao(null, { cliente_id: clienteAtual })); $('cAcTodas').addEventListener('change', rCliAcoes);
+$('cAcClaude').addEventListener('click', async () => {
+  const c = cliPorId(clienteAtual); if (!c) return;
+  const t = `Claude, analise os documentos do cliente ${c.nome}${c.cpf ? ' (CPF ' + c.cpf + ')' : ''} (HISCON, extratos, contratos) e gere o "código de ações cabíveis do VY Gestão" com todas as ações possíveis que ainda não foram ajuizadas. Já ajuizadas/cadastradas: ${procsDoCliente(c.id).map(p => numProc(p) + (p.polo_passivo ? ' x ' + p.polo_passivo : '')).join('; ') || 'nenhuma'}.${c.pasta_local ? ' Pasta: ' + c.pasta_local : ''}`;
+  try { await navigator.clipboard.writeText(t); aviso('Pedido copiado. Cole numa conversa com o Claude e anexe os documentos.'); } catch { prompt('Copie o texto (Ctrl + C):', t); }
+});
+async function importarAcoes(J) {
+  const cpf = so(J.cpf || J.cliente?.cpf || ''), nome = J.nome || J.cliente?.nome || '';
+  const c = (cpf && dados.clis.find(x => so(x.cpf) === cpf)) || (nome && dados.clis.find(x => semAcento(x.nome).toLowerCase() === semAcento(nome).toLowerCase()));
+  if (!c) throw new Error(`Cliente não encontrado no sistema (${nome || ''} ${J.cpf || ''}). Cadastre o cliente primeiro.`);
+  const chave = a => [a.tipo, semAcento(a.reu || '').toLowerCase(), (a.contrato || '').replace(/\W/g, '').toLowerCase()].join('|');
+  const ja = new Set((dados.acoes || []).filter(a => a.cliente_id === c.id).map(chave));
+  let ok = 0, rep = 0; const erros = [];
+  for (const x of (J.acoes || [])) {
+    const tipo = CAT_ACOES[x.tipo] ? x.tipo : 'outra';
+    const reg = { cliente_id: c.id, tipo, titulo: (x.titulo || CAT_ACOES[tipo].nome).trim(), reu: x.reu || null, contrato: x.contrato ? String(x.contrato) : null,
+      explicacao: x.explicacao || CAT_ACOES[tipo].trata || null, observacoes: x.observacoes || x.por_que || null, documentos_faltantes: x.documentos_faltantes || null,
+      valor_estimado: x.valor_estimado != null && x.valor_estimado !== '' ? Number(String(x.valor_estimado).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || null : null,
+      prioridade: ['alta', 'normal', 'baixa'].includes(x.prioridade) ? x.prioridade : 'normal', situacao: ABERTAS.includes(x.situacao) ? x.situacao : 'a_avaliar', origem: x.origem || J.origem || 'Análise do Claude' };
+    if (ja.has(chave(reg))) { rep++; continue; }
+    const { error } = await sb.from('acoes_cabiveis').insert(reg);
+    if (error) { if (error.code === '23505') rep++; else erros.push(reg.titulo + ': ' + error.message); } else { ok++; ja.add(chave(reg)); }
+  }
+  await carregarTudo();
+  return { c, ok, rep, erros };
 }
 
 // ===== Criar tarefa/atividade a partir da publicação, com recomendações =====
@@ -1572,7 +1851,7 @@ function abrirCliente(id) {
     c.pasta_drive ? `<a style="font-size:14px" href="${esc(c.pasta_drive)}" target="_blank" rel="noopener">Pasta no Drive</a>` : '',
     ...String(c.pasta_local || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => `<button type="button" class="min" data-copiapasta="${esc(x)}" title="${esc(x)}">📁 Copiar pasta${/^h:/i.test(x) ? ' (Drive)' : ''}</button>`),
   ].filter(Boolean).join(' · ') : '';
-  ['documentos', 'processos', 'agenda', 'financeiro', 'historico'].forEach(a => $('cAbas').querySelector(`[data-aba=${a}]`).disabled = !c);
+  ['documentos', 'processos', 'acoes', 'agenda', 'financeiro', 'historico'].forEach(a => $('cAbas').querySelector(`[data-aba=${a}]`).disabled = !c);
   abas($('cAbas'), 'cadastro');
   $('cConflitos').innerHTML = '';
   $('cAcoes').querySelectorAll('[data-copiapasta]').forEach(b => b.addEventListener('click', async () => {
@@ -1584,7 +1863,7 @@ function abrirCliente(id) {
   $('cliExcluir').addEventListener('click', excluirCliente);
   $('cliImportar2').addEventListener('click', () => abrirImport());
   if (importPendente) { aplicarImport(importPendente); importPendente = null; }
-  if (c) { rDocs(); rCliProcs(); rCliFin(); rCliAgenda(); rCliHist(); }
+  if (c) { rDocs(); rCliProcs(); rCliFin(); rCliAgenda(); rCliHist(); rCliAcoes(); } else $('cAbas').querySelector('[data-aba=acoes]').textContent = 'Ações cabíveis';
 }
 const etPorNomeExato = n => dados.ets.find(e => e.nome.trim().toUpperCase() === n);
 // Etiquetas do cliente são salvas na hora; STATUS:ATIVO/INATIVO acompanham o campo Situação
@@ -1681,6 +1960,14 @@ $('cliImportar').addEventListener('click', abrirImport);
 $('fImp').addEventListener('submit', e => {
   if (e.submitter && e.submitter.value === 'cancel') return;
   e.preventDefault();
+  let J0 = null; try { const s0 = $('impTexto').value.trim(); J0 = JSON.parse(s0.slice(s0.indexOf('{'), s0.lastIndexOf('}') + 1)); } catch { }
+  if (J0 && J0.vy_gestao === 'acoes') {
+    if (dados.acoesSemTabela) { $('impErro').textContent = 'Rode antes o arquivo etapa15_acoes_cabiveis.sql no Supabase.'; $('impErro').classList.remove('oculto'); return; }
+    importarAcoes(J0).then(r => { $('dImp').close(); aviso(`${r.c.nome}: ${r.ok} ação(ões) cabível(is) importada(s)${r.rep ? `, ${r.rep} já existia(m)` : ''}${r.erros.length ? '. Erros: ' + r.erros.join('; ') : ''}.`, !!r.erros.length);
+      if (location.hash === '#cliente-' + r.c.id) { abrirCliente(r.c.id); abas($('cAbas'), 'acoes'); } else location.hash = 'acoes'; })
+      .catch(err => { $('impErro').textContent = err.message; $('impErro').classList.remove('oculto'); });
+    return;
+  }
   let d; try { d = lerCodigo($('impTexto').value); } catch (err) { $('impErro').textContent = 'Não consegui ler o código. Copie o bloco inteiro que o Claude gerou.'; $('impErro').classList.remove('oculto'); return; }
   $('dImp').close();
   const naFicha = !$('v-cliente').classList.contains('oculto') && clienteAtual;
@@ -2291,7 +2578,7 @@ $('atenConverter').addEventListener('click', async () => {
 $('backup').addEventListener('click', async () => {
   $('backup').disabled = true;
   try {
-    const tabelas = ['advogados', 'oabs_monitoradas', 'clientes', 'processos', 'publicacoes', 'prazos', 'contratos_honorarios', 'lancamentos', 'documentos_clientes', 'andamentos', 'etiquetas', 'cliente_etiquetas', 'processo_etiquetas', 'atendimentos', 'compromissos', 'tarefas', 'anotacoes', 'feriados', 'partes', 'processo_partes'];
+    const tabelas = ['advogados', 'oabs_monitoradas', 'clientes', 'processos', 'publicacoes', 'prazos', 'contratos_honorarios', 'lancamentos', 'documentos_clientes', 'andamentos', 'etiquetas', 'cliente_etiquetas', 'processo_etiquetas', 'atendimentos', 'compromissos', 'tarefas', 'anotacoes', 'feriados', 'partes', 'processo_partes', 'acoes_cabiveis'];
     const out = { gerado_em: new Date().toISOString(), sistema: 'VY Gestão', tabelas: {} };
     for (const t of tabelas) {
       let todos = [], de = 0;
