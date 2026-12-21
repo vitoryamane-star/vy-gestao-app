@@ -201,7 +201,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-20 (etapa 15.2)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-21 (etapa 15.3)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -533,6 +533,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <p class="nota" style="font-size:14px">O site lê os PDFs da pasta que você escolher <b>aqui mesmo no seu computador</b> (nada é enviado para fora), identifica o cliente de cada pasta, lê o <b>HISCON</b>, o <b>histórico de créditos</b>, os <b>extratos bancários</b> e os <b>contratos</b>, e compara com as ações já cadastradas e os processos. Pode escolher a pasta de um cliente, um lote (ex.: <b>C:\ADVOCACIA\LOTES</b>) ou a pasta <b>C:\ADVOCACIA</b> inteira. Na primeira vez a pasta inteira pode levar vários minutos; nas próximas, os PDFs já lidos são reaproveitados e fica bem mais rápido. Para os clientes da parceria, rode também na pasta do Drive (<b>H:\Meu Drive\CLIENTES</b>).</p>
   <p class="meta" style="margin:6px 0 0">É uma triagem automática: ela aponta indícios, e cada ação entra como “A avaliar” para você conferir antes de ajuizar.</p>
   <div class="ferr" style="margin-top:10px">
+    <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apAuto" checked> gravar sozinho as ações novas (entram como “A avaliar”)</label>
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apOcr"> ler também PDFs escaneados (bem mais lento)</label>
     <label class="chk" style="display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta)"><input type="checkbox" id="apTodos"> ler todos os PDFs (não só os com nome de extrato/contrato)</label>
   </div>
@@ -640,7 +641,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 const SUPABASE_URL = 'https://zzhvhnbfsptedumzqbpg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_C83DgteYM4xx2qHniY2GdQ_u4F9F6G2';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'vy-gestao-sessao' } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const so = v => String(v ?? '').replace(/\D/g, '');
@@ -772,16 +773,25 @@ async function iniciar() {
   if (session) entrar(session); else mostrarLogin();
 }
 function mostrarLogin() { $('app').classList.add('oculto'); $('login').classList.remove('oculto'); }
-// Sai sozinho depois de 2 horas sem uso (proteção dos dados dos clientes - LGPD)
-let ultimoUso = Date.now(), vigiando = false;
+// Sem saída automática: a sessão só termina quando o usuário clica em "Sair".
+// Ao voltar para a aba (computador acordou, aba ficou parada), renova a sessão em silêncio.
+let vigiando = false;
 function vigiarInatividade() {
   if (vigiando) return; vigiando = true;
-  ['click', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true }));
-  setInterval(async () => { if (Date.now() - ultimoUso > 2 * 3600e3 && !$('app').classList.contains('oculto')) { await sb.auth.signOut(); location.reload(); } }, 60e3);
+  const renovar = async () => { try { const { data } = await sb.auth.getSession(); if (!data.session) await sb.auth.refreshSession(); } catch { } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renovar(); });
+  setInterval(renovar, 10 * 60e3);
 }
 async function entrar(session) {
-  const { data: adv, error } = await sb.from('advogados').select('id,nome').eq('user_id', session.user.id).maybeSingle();
-  if (error || !adv) {
+  let adv = null, error = null;
+  for (let i = 0; i < 3; i++) { // erro de rede ou token vencendo não derruba o login: tenta de novo
+    ({ data: adv, error } = await sb.from('advogados').select('id,nome').eq('user_id', session.user.id).maybeSingle());
+    if (!error) break;
+    try { await sb.auth.refreshSession(); } catch { }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (error) { mostrarLogin(); $('lErro').textContent = 'Não consegui falar com o servidor agora (internet?). Recarregue a página em instantes.'; $('lErro').classList.remove('oculto'); return; }
+  if (!adv) {
     await sb.auth.signOut(); mostrarLogin();
     $('lErro').textContent = 'Login sem acesso ao escritório. Peça a liberação ao administrador.'; $('lErro').classList.remove('oculto');
     return;
@@ -1554,7 +1564,7 @@ async function paginasPdf(f, ocr, prog) {
   }
   pdf.destroy(); return pags;
 }
-let analiseRes = [], cancelarAn = false;
+let analiseRes = [], cancelarAn = false, analiseQuando = null;
 const idbAn = () => new Promise((ok, err) => { const r = indexedDB.open('vy-analise', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs'); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
 async function cacheLer(db, k) { return new Promise(ok => { try { const q = db.transaction('docs').objectStore('docs').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch { ok(null); } }); }
 async function cacheGravar(db, k, v) { try { db.transaction('docs', 'readwrite').objectStore('docs').put(v, k); } catch { } }
@@ -1578,9 +1588,25 @@ async function analisarPastas() {
     const lista = await listarPdfs(raiz, todos), uteis = lista.filter(x => x.util);
     const grupos = new Map(), semCli = new Map(), pulados = lista.length - uteis.length; let n = 0, escaneados = 0, erros = 0;
     let db = null; try { db = await idbAn(); } catch { }
-    const vistos = new Set(); let repetidos = 0, doCache = 0; cancelarAn = false; $('apParar').classList.remove('oculto');
+    const vistos = new Set(); let repetidos = 0, doCache = 0, gravadas = 0; cancelarAn = false; $('apParar').classList.remove('oculto');
+    const autoGravar = $('apAuto').checked, jaGravei = new Set();
+    // grava no sistema as ações novas encontradas até agora (para nada se perder se a página fechar)
+    const descarregar = async () => {
+      if (!autoGravar) return;
+      for (const [cid, docs] of grupos) {
+        const c = cliPorId(cid); if (!c) continue;
+        for (const sg of AN.sugestoes(docs, c)) {
+          const stt = situacaoSug(sg, cid); if (stt.k !== 'nova') continue;
+          const k = cid + '|' + sg.tipo + '|' + so(sg.contrato || '') + '|' + chaveReu(sg.reu); if (jaGravei.has(k)) continue; jaGravei.add(k);
+          const { data, error } = await sb.from('acoes_cabiveis').insert(regDeSug(sg, c)).select().maybeSingle();
+          if (!error && data) { (dados.acoes = dados.acoes || []).push(data); gravadas++; }
+        }
+      }
+    };
+    let desdeUltima = 0;
     for (const x of uteis) {
       if (cancelarAn) break;
+      if (++desdeUltima >= 15) { desdeUltima = 0; st.textContent = `Gravando o que já foi encontrado... (${n} de ${uteis.length})`; await descarregar(); }
       n++; st.textContent = `Lendo ${n} de ${uteis.length}: ${x.caminho.slice(-1)[0]} / ${x.nome}`;
       let r; try {
         const f = await x.pegar(); if (f.size > 25e6) continue;
@@ -1599,6 +1625,7 @@ async function analisarPastas() {
       if (cli) { if (!grupos.has(cli.id)) grupos.set(cli.id, []); grupos.get(cli.id).push(doc); }
       else if (!['outro', 'sem_texto', 'cnis'].includes(r.tipoDoc)) { const k = r.nome ? r.nome.trim().toUpperCase() : 'Pasta ' + x.caminho.join(' \\ '); if (!semCli.has(k)) semCli.set(k, []); semCli.get(k).push(doc); }
     }
+    st.textContent = 'Gravando as ações encontradas...'; await descarregar();
     analiseRes = [...grupos.entries()].map(([cid, docs]) => {
       const c = cliPorId(cid), sugs = AN.sugestoes(docs, c).map(sg => ({ ...sg, st: situacaoSug(sg, cid) }));
       const tipos = new Set(docs.map(d => d.r.tipoDoc)), falta = [];
@@ -1608,11 +1635,13 @@ async function analisarPastas() {
       return { c, docs, sugs, falta };
     }).sort((a, b) => b.sugs.filter(s => s.st.k === 'nova').length - a.sugs.filter(s => s.st.k === 'nova').length || ordNome(a.c.nome, b.c.nome));
     const novas = analiseRes.reduce((s, g) => s + g.sugs.filter(x => x.st.k === 'nova').length, 0);
-    st.textContent = `Pronto: ${uteis.length} PDF(s) lidos de ${analiseRes.length} cliente(s). ${novas} ação(ões) nova(s) encontrada(s).${escaneados ? ` ${escaneados} PDF(s) escaneado(s) sem texto${ocr ? '' : ' (marque “ler PDFs escaneados” para tentar)'}.` : ''}${pulados ? ` ${pulados} PDF(s) ignorado(s) pelo nome.` : ''}${repetidos ? ` ${repetidos} cópia(s) repetida(s) puladas.` : ''}${doCache ? ` ${doCache} já lido(s) antes (reaproveitado).` : ''}${erros ? ` ${erros} com erro de leitura.` : ''}${cancelarAn ? ' Análise interrompida: mostrando o que foi lido até agora.' : ''}`;
+    st.textContent = `Pronto: ${uteis.length} PDF(s) lidos de ${analiseRes.length} cliente(s). ${novas + gravadas} ação(ões) nova(s) encontrada(s)${gravadas ? ` (${gravadas} já gravada(s) nas ações cabíveis como “A avaliar”)` : ''}.${escaneados ? ` ${escaneados} PDF(s) escaneado(s) sem texto${ocr ? '' : ' (marque “ler PDFs escaneados” para tentar)'}.` : ''}${pulados ? ` ${pulados} PDF(s) ignorado(s) pelo nome.` : ''}${repetidos ? ` ${repetidos} cópia(s) repetida(s) puladas.` : ''}${doCache ? ` ${doCache} já lido(s) antes (reaproveitado).` : ''}${erros ? ` ${erros} com erro de leitura.` : ''}${cancelarAn ? ' Análise interrompida: mostrando o que foi lido até agora.' : ''}`;
     $('apRes').innerHTML = analiseRes.map((g, gi) => cartaoAnalise(g, gi)).join('') +
       (semCli.size ? `<div class="item" style="margin-top:10px"><b>Documentos de pessoas que não encontrei no sistema (${semCli.size})</b><div class="meta">Cadastre o cliente (ou preencha a “pasta local” na ficha) e rode de novo. Aqui só aparecem HISCONs, históricos de créditos, extratos e contratos.</div><ul style="margin:6px 0 0;padding-left:18px">${[...semCli.entries()].slice(0, 40).map(([k, d]) => `<li class="meta"><b>${esc(k)}</b> — ${d.length} PDF(s)${d.some(x => x.r.tipoDoc === 'hiscon') ? ' · tem HISCON' : ''} · em ${esc([...new Set(d.map(x => x.pasta))].join('; '))}</li>`).join('')}</ul></div>` : '') ||
       '<div class="vazio">Nenhum documento de cliente encontrado nessa pasta.</div>';
-    $('apAddTudo').classList.toggle('oculto', !novas);
+    analiseQuando = new Date().toLocaleString('pt-BR'); salvarUltimaAnalise(st.textContent, semCli);
+    $('apAddTudo').classList.toggle('oculto', !analiseRes.some(g => g.sugs.some(s => s.st.k === 'nova')));
+    if (gravadas && location.hash === '#acoes') rAcoes();
   } catch (e) { falhou(e); } finally { $('apIr').disabled = false; $('apParar').classList.add('oculto'); }
 }
 function cartaoAnalise(g, gi) {
@@ -1627,6 +1656,25 @@ function cartaoAnalise(g, gi) {
       : '<div class="meta" style="margin-top:6px">Nenhuma ação identificada automaticamente nestes documentos.</div>'}
   </div>`;
 }
+function regDeSug(s, c) {
+  return { cliente_id: c.id, tipo: s.tipo, titulo: s.titulo, reu: s.reu || null, contrato: s.contrato || null, explicacao: (CAT_ACOES[s.tipo] || {}).trata || null, observacoes: s.observacoes,
+    documentos_faltantes: s.documentos_faltantes || null, prioridade: s.prioridade || 'normal', situacao: 'a_avaliar', origem: `Análise automática das pastas em ${fmt(isoLocal(hoje()))} — conferir` };
+}
+// guarda o último relatório neste computador, para não sumir ao fechar a janela ou recarregar a página
+async function salvarUltimaAnalise(status, semCli) {
+  try { const db = await idbAn(); db.transaction('docs', 'readwrite').objectStore('docs').put({ quando: analiseQuando, status, grupos: analiseRes.map(g => ({ cid: g.c.id, docs: g.docs, falta: g.falta })), semCli: [...(semCli || new Map()).entries()] }, 'ultima-analise'); } catch { }
+}
+async function abrirUltimaAnalise() {
+  try {
+    const db = await idbAn(), u = await cacheLer(db, 'ultima-analise'); if (!u) return false;
+    analiseRes = u.grupos.map(g => { const c = cliPorId(g.cid); if (!c) return null; return { c, docs: g.docs, falta: g.falta, sugs: AN.sugestoes(g.docs, c).map(sg => ({ ...sg, st: situacaoSug(sg, c.id) })) }; }).filter(Boolean);
+    analiseQuando = u.quando;
+    $('apStatus').textContent = `Última análise: ${u.quando}. ${u.status}`;
+    $('apRes').innerHTML = analiseRes.map((g, gi) => cartaoAnalise(g, gi)).join('') + (u.semCli?.length ? `<div class="item" style="margin-top:10px"><b>Documentos de pessoas que não encontrei no sistema (${u.semCli.length})</b><ul style="margin:6px 0 0;padding-left:18px">${u.semCli.slice(0, 60).map(([k, d]) => `<li class="meta"><b>${esc(k)}</b> — ${d.length} PDF(s) · em ${esc([...new Set(d.map(x => x.pasta))].join('; '))}</li>`).join('')}</ul></div>` : '');
+    $('apAddTudo').classList.toggle('oculto', !analiseRes.some(g => g.sugs.some(s => s.st.k === 'nova')));
+    return true;
+  } catch { return false; }
+}
 async function adicionarAnalise() {
   const marc = [...$('apRes').querySelectorAll('input[data-ap]:checked')].map(i => i.dataset.ap.split(':').map(Number));
   if (!marc.length) return aviso('Marque pelo menos uma ação.', true);
@@ -1634,8 +1682,7 @@ async function adicionarAnalise() {
   const hoje2 = fmt(isoLocal(hoje()));
   for (const [gi, si] of marc) {
     const g = analiseRes[gi], s = g.sugs[si];
-    const reg = { cliente_id: g.c.id, tipo: s.tipo, titulo: s.titulo, reu: s.reu || null, contrato: s.contrato || null, explicacao: (CAT_ACOES[s.tipo] || {}).trata || null, observacoes: s.observacoes,
-      documentos_faltantes: s.documentos_faltantes || null, prioridade: s.prioridade || 'normal', situacao: 'a_avaliar', origem: `Análise automática das pastas em ${hoje2} — conferir` };
+    const reg = regDeSug(s, g.c);
     const { error } = await sb.from('acoes_cabiveis').insert(reg);
     if (error) { if (error.code === '23505') rep++; else { $('apAddTudo').disabled = false; return falhou(error); } } else ok++;
   }
@@ -1646,7 +1693,7 @@ async function adicionarAnalise() {
   aviso(`${ok} ação(ões) adicionada(s) às ações cabíveis${rep ? `, ${rep} já existia(m)` : ''}. Elas entram como “A avaliar”.`);
   if (location.hash === '#acoes') rAcoes();
 }
-$('acAnalisar').addEventListener('click', () => { $('apStatus').textContent = ''; $('apRes').innerHTML = ''; $('apAddTudo').classList.add('oculto'); $('dPastas').showModal(); });
+$('acAnalisar').addEventListener('click', async () => { $('apStatus').textContent = ''; $('apRes').innerHTML = ''; $('apAddTudo').classList.add('oculto'); $('dPastas').showModal(); await abrirUltimaAnalise(); });
 $('apIr').addEventListener('click', analisarPastas);
 $('apParar').addEventListener('click', () => { cancelarAn = true; $('apStatus').textContent += ' — parando...'; });
 $('apAddTudo').addEventListener('click', adicionarAnalise);
