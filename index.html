@@ -217,7 +217,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 16)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 16.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -529,12 +529,14 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 <dialog id="dLanc"><form method="dialog" id="fLanc">
   <h3 id="dLancTit">Lançamento</h3>
+  <div id="lancBusca"></div>
   <div class="grade" id="lancCampos"></div>
   <div class="rodape"><button type="button" class="perigo" id="lancExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 
 <dialog id="dCont"><form method="dialog" id="fCont">
   <h3 id="dContTit">Contrato de honorários</h3>
+  <div id="contBusca"></div>
   <div class="grade" id="contCampos"></div>
   <div class="chk" id="contGerarBox" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="contGerar" checked><label for="contGerar" style="margin:0;color:var(--tinta)">Gerar a entrada e as parcelas no financeiro</label></div>
   <p class="nota" id="contResumo"></p>
@@ -2666,6 +2668,52 @@ function lerForm(campos, pref) {
   return o;
 }
 function catOpcoes(tipo, sel) { $('l_categoria').innerHTML = CATS[tipo].map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
+
+// ===== Busca pelo número do processo (financeiro e contratos) =====
+function fichaProc(p) {
+  const c = cliPorId(p.cliente_id), d = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+  const ls = dados.lancs.filter(l => l.processo_id === p.id);
+  const soma = f => ls.filter(f).reduce((t, l) => t + Number(l.valor_pago ?? l.valor ?? 0), 0);
+  const rec = soma(l => l.tipo === 'receita' && l.pago_em), aRec = soma(l => l.tipo === 'receita' && !l.pago_em), desp = soma(l => l.tipo === 'despesa');
+  const ks = (dados.conts || []).filter(k => k.processo_id === p.id);
+  const lin = (r, v) => v ? `<div><span class="meta">${r}:</span> ${v}</div>` : '';
+  return `<div style="background:var(--bege);border-left:4px solid var(--ouro);border-radius:10px;padding:10px 14px;margin:8px 0 4px;font-size:15px;line-height:1.5">
+    <div><b>${esc(numProc(p))}</b>${p.titulo ? ' — ' + esc(p.titulo) : ''}</div>
+    ${lin('Cliente', esc(c ? c.nome : '— sem cliente vinculado —'))}
+    ${lin('Partes', p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} x ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || ''))}
+    ${lin('Órgão', esc([p.tribunal, p.orgao].filter(Boolean).join(' · ')))}
+    ${lin('Área / situação', esc([p.area, p.situacao].filter(Boolean).join(' · ')))}
+    ${lin('Ajuizamento', d(p.data_ajuizamento))}${lin('Valor da causa', p.valor_causa != null && p.valor_causa !== '' ? brl(p.valor_causa) : '')}
+    ${ks.length ? lin('Contrato de honorários', ks.map(k => esc(k.descricao || ROT_MOD[k.modalidade] || 'contrato') + (k.percentual_exito ? ` (êxito ${k.percentual_exito}%)` : '') + (k.valor_total ? ` — ${brl(k.valor_total)}` : '')).join('; ')) : ''}
+    ${ls.length ? lin('Financeiro deste processo', `recebido ${brl(rec)} · a receber ${brl(aRec)} · despesas ${brl(desp)} (${ls.length} lançamento${ls.length > 1 ? 's' : ''})`) : lin('Financeiro deste processo', 'nenhum lançamento ainda')}
+  </div>`;
+}
+function ligarBuscaProc(caixa, pref) {
+  caixa.innerHTML = `<label for="${pref}busca">Nº do processo (digite ou cole — o cliente e o processo são preenchidos sozinhos)</label>
+    <input id="${pref}busca" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: 3002078-55.2026.8.19.0209 ou só uma parte do número">
+    <div id="${pref}buscaRes"></div>`;
+  const ent = $(pref + 'busca'), res = $(pref + 'buscaRes'), selC = $(pref + 'cliente_id'), selP = $(pref + 'processo_id');
+  const escolher = p => {
+    if (selC) selC.value = p.cliente_id || '';
+    selP.innerHTML = opcoesProc(p.id, p.cliente_id || null); selP.value = p.id;
+    ent.value = numProc(p); res.innerHTML = fichaProc(p);
+    const desc = $(pref + 'descricao'); if (desc && !desc.value) desc.placeholder = `ex.: Honorários — ${cliPorId(p.cliente_id)?.nome || ''} — ${numProc(p)}`;
+  };
+  const mostrarAtual = () => { const p = dados.procs.find(x => x.id === selP.value); res.innerHTML = p ? fichaProc(p) : ''; if (p) ent.value = numProc(p); };
+  ent.addEventListener('input', () => {
+    const d = so(ent.value);
+    if (d.length < 4) { res.innerHTML = d.length ? '<div class="meta" style="margin-top:6px">Continue digitando o número…</div>' : ''; return; }
+    const ach = dados.procs.filter(p => so(p.numero_cnj).includes(d) || so(p.numero_mascara).includes(d));
+    if (!ach.length) { res.innerHTML = '<div class="meta" style="margin-top:6px;color:var(--verm)">Nenhum processo cadastrado com esse número. Confira os dígitos ou cadastre o processo em Processos.</div>'; return; }
+    if (ach.length === 1 && (d.length >= 15 || so(ach[0].numero_cnj) === d)) return escolher(ach[0]);
+    res.innerHTML = `<div class="meta" style="margin-top:6px">${ach.length} processo(s) encontrado(s). Clique no certo:</div>` +
+      ach.slice(0, 8).map(p => `<button type="button" class="min" data-escproc="${esc(p.id)}" style="display:block;width:100%;text-align:left;margin-top:4px">${esc(numProc(p))} — ${esc(cliPorId(p.cliente_id)?.nome || p.polo_ativo || '')}</button>`).join('');
+  });
+  res.addEventListener('click', e => { const b = e.target.closest('[data-escproc]'); if (b) escolher(dados.procs.find(x => x.id === b.dataset.escproc)); });
+  selP.addEventListener('change', mostrarAtual);
+  if (selC) selC.addEventListener('change', () => { if (!selP.value) res.innerHTML = ''; });
+  mostrarAtual();
+}
 function abrirLanc(x, base = {}) {
   editando.lanc = x ? x.id : null; const v = x || { vencimento: isoLocal(hoje()), centro: 'escritorio', ...base };
   $('dLancTit').textContent = x ? 'Editar lançamento' : 'Novo lançamento';
@@ -2673,6 +2721,7 @@ function abrirLanc(x, base = {}) {
   catOpcoes(v.tipo || 'receita', v.categoria);
   $('l_tipo').addEventListener('change', () => catOpcoes($('l_tipo').value));
   $('l_cliente_id').addEventListener('change', () => { $('l_processo_id').innerHTML = opcoesProc(null, $('l_cliente_id').value || null); });
+  ligarBuscaProc($('lancBusca'), 'l_');
   $('lancExcluir').classList.toggle('oculto', !x);
   $('dLanc').showModal();
 }
@@ -2726,6 +2775,7 @@ function abrirCont(k, base = {}) {
   montarForm($('contCampos'), CAMPOS_CONT, 'k_', v);
   $('contGerarBox').classList.toggle('oculto', !!k);
   $('k_cliente_id').addEventListener('change', () => { $('k_processo_id').innerHTML = opcoesProc(null, $('k_cliente_id').value || null); });
+  ligarBuscaProc($('contBusca'), 'k_');
   $('contCampos').addEventListener('input', resumoCont); resumoCont();
   $('contExcluir').classList.toggle('oculto', !k);
   $('dCont').showModal();
