@@ -88,6 +88,22 @@ details.pasta>div{padding:0 12px 12px}
 .rec:hover,.rec.on{border-color:var(--ouro);background:#fffbea}.rec b{display:block}.rec .meta{margin:2px 0 0}.rec .sel{float:right;font-size:12px;color:var(--ouro);font-weight:700}
 .vinc{border:1px solid #ecd9a0;background:#fffbea;border-radius:10px;padding:10px 12px;margin-top:6px}
 #dAtiv{width:min(900px,96vw)}#dAtiv .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:720px){#dAtiv .duas{grid-template-columns:1fr}}
+.agbarra{align-items:end}.agbarra #agAnt,.agbarra #agProx{min-width:44px;font-size:20px;padding:6px 10px}
+.agfiltros{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 10px}.agfiltros label{display:flex;gap:6px;align-items:center;margin:0;color:var(--tinta);font-size:14px;cursor:pointer}.agfiltros input{width:17px;height:17px;margin:0}
+.agcal{border:1px solid var(--linha);border-radius:12px;overflow:hidden;background:#fff}.agcab,.aggrade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.agcab div{background:#f3efe2;font-weight:700;text-align:center;padding:8px 4px;font-size:14px;border-bottom:1px solid var(--linha)}
+.agdia{min-height:118px;border-right:1px solid var(--linha);border-bottom:1px solid var(--linha);padding:4px 5px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.agdia:nth-child(7n){border-right:0}.agdia.fora{background:#faf8f2}.agdia.fora .agnum{color:#b9b3a3}.agdia.sel{background:#fff8e1;box-shadow:inset 0 0 0 2px var(--ouro)}
+.agnum{text-align:right;font-size:13px;color:#5c574b;margin-bottom:2px}.agdia.hoje .agnum{color:#fff}.agdia.hoje .agnum{background:#c7652f;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;margin-left:auto;font-weight:700}
+.agi{all:unset;box-sizing:border-box;display:block;width:100%;font-size:12.5px;line-height:1.3;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:3px solid #999;background:#f5f5f3}
+.aglista .agi{white-space:normal;font-size:14px;padding:7px 10px;margin-bottom:6px;border-radius:8px}
+.agi .ico{display:inline-block;width:18px;text-align:center;margin-right:2px;font-weight:700}.agi:hover{filter:brightness(.95)}
+.agi-comp{border-left-color:var(--ouro);background:#fbf5e2}.agi-comp.forte{border-left-color:#b3261e;background:#fdecea;font-weight:600}
+.agi-tar{border-left-color:#2f6fb3;background:#eaf2fb}.agi-tar.forte{font-weight:600}.agi-prz{border-left-color:#c26a00;background:#fff1e0}.agi-prz.forte{font-weight:600}
+.agi-fin.rec{border-left-color:#2e7d32;background:#e9f5ea}.agi-fin.desp{border-left-color:#a33;background:#f9eaea}.agi-g{border-left-color:#5f6368;background:#eef0f2}
+.agi.feito{opacity:.55;text-decoration:line-through}.gmark{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#4285f4;border-radius:3px;padding:0 3px;margin-left:3px;text-decoration:none}
+.agmais{font-size:12px;color:#5c574b;margin-top:1px}.agnovas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.agnovas button{text-align:left;padding:10px 12px}
+@media(max-width:760px){.agdia{min-height:70px;padding:2px}.agi{font-size:10.5px;padding:1px 3px}.agi .ico{display:none}.agcab div{font-size:11px}}
 .numpub{all:unset;cursor:pointer;font:inherit;color:inherit;border-bottom:1px dashed currentColor}.numpub:hover,.numpub:focus-visible{color:var(--ouro,#8B7A3E)}
 .texto{white-space:pre-wrap;background:var(--bege);border-radius:8px;padding:12px;margin-top:10px;font-size:15px;max-height:420px;overflow:auto}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--linha);white-space:nowrap}
@@ -201,7 +217,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-21 (etapa 15.3)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 16)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -219,13 +235,26 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 </section>
 
 <section id="v-agenda" class="vista">
-  <h1>Agenda</h1><p>Audiências, perícias, reuniões e diligências. Use “Google Agenda” em cada compromisso para levar ao seu calendário.</p>
-  <div class="ferr">
-    <div><label for="agFiltro">Mostrar</label><select id="agFiltro"><option value="prox">Próximos</option><option value="hoje">Hoje</option><option value="passados">Já passados</option><option value="todos">Todos</option></select></div>
-    <div><label for="agTipo">Tipo</label><select id="agTipo"><option value="">Todos</option></select></div>
-    <button class="pri" id="agNovo">Novo compromisso</button>
+  <h1>Agenda</h1><p>Tudo que tem data: compromissos (audiências, perícias, reuniões), tarefas, prazos, vencimentos do financeiro e os eventos do seu Google Agenda.</p>
+  <div class="ferr agbarra">
+    <button id="agHoje">Hoje</button><button id="agAnt" title="Mês anterior">‹</button><button id="agProx" title="Próximo mês">›</button>
+    <b id="agMes" style="font-size:20px;align-self:center;white-space:nowrap;min-width:200px"></b>
+    <div><label for="agVisao">Ver</label><select id="agVisao"><option value="mes">Mês</option><option value="lista">Lista</option></select></div>
+    <div><label for="agResp">De quem</label><select id="agResp"></select></div>
+    <button id="agGcal">⚙ Google Agenda</button>
+    <button class="pri" id="agNovo">+ Nova atividade</button>
   </div>
-  <div id="agLista"></div>
+  <div class="agfiltros">
+    <label><input type="checkbox" id="agt_comp" checked> ⚖️ Compromissos</label>
+    <label><input type="checkbox" id="agt_tar" checked> 📌 Tarefas</label>
+    <label><input type="checkbox" id="agt_prz" checked> ⏱ Prazos</label>
+    <label><input type="checkbox" id="agt_fin" checked> $ Financeiro</label>
+    <label><input type="checkbox" id="agt_g" checked> G Google Agenda</label>
+    <label><input type="checkbox" id="agt_feitas" checked> Mostrar concluídas</label>
+  </div>
+  <p class="meta" id="agStatusG" style="margin:0 0 8px"></p>
+  <div id="agGrade"></div>
+  <div id="agDia" style="margin-top:14px"></div>
 </section>
 
 <section id="v-tarefas" class="vista">
@@ -486,6 +515,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   </div>
   <p class="nota">Informe a data final conferida. Feriados locais, suspensões e indisponibilidades devem ser verificados no tribunal antes de marcar como confirmado.</p>
   <p class="nota" id="przConf"></p>
+  <div class="chk gcBox oculto" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gcPrazo"><label for="gcPrazo" style="margin:0;color:var(--tinta)">📅 Também no Google Agenda (com lembretes)</label></div>
   <div class="rodape"><button type="button" class="perigo" id="przExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri" id="przSalvar">Salvar</button></div></div>
 </form></dialog>
 
@@ -514,13 +544,52 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
 <dialog id="dComp"><form method="dialog" id="fComp">
   <h3 id="dCompTit">Compromisso</h3>
   <div class="grade" id="compCampos"></div>
-  <p class="nota">Para audiências e perícias, o Claude pode criar o evento no seu Google Agenda já com os lembretes padrão do escritório.</p>
+  <div class="chk gcBox oculto" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gcComp"><label for="gcComp" style="margin:0;color:var(--tinta)">📅 Também no Google Agenda (com lembretes)</label></div>
+  <p class="nota">Audiências vão ao Google com lembretes 1 semana, 2 dias e 1 dia antes; perícias, 5 dias, 2 dias e 1 dia antes.</p>
   <div class="rodape"><button type="button" class="perigo" id="compExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 <dialog id="dTar"><form method="dialog" id="fTar">
   <h3 id="dTarTit">Tarefa</h3>
   <div class="grade" id="tarCampos"></div>
+  <div class="chk gcBox oculto" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="gcTar"><label for="gcTar" style="margin:0;color:var(--tinta)">📅 Também no Google Agenda (com lembretes)</label></div>
   <div class="rodape"><button type="button" class="perigo" id="tarExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button type="button" id="tarConcluir" style="background:#e7f2e9;border-color:#9cc8a4;color:#24603a;font-weight:700">✓ Concluída</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+<dialog id="dGcal" style="width:min(820px,96vw)"><form method="dialog">
+  <h3>Ligar o Google Agenda</h3>
+  <p id="gcStatus" style="margin:8px 0"></p>
+  <p class="nota" style="font-size:14px">A ligação é feita por uma “ponte” que fica na <b>sua</b> conta Google (Apps Script). Ela lê os eventos do seu Google Agenda para mostrar aqui e cria, altera ou apaga os eventos que o site mandar. Faça uma vez só:</p>
+  <ol style="line-height:1.6;font-size:14px;margin:6px 0 10px 18px;padding:0">
+    <li>Clique em <b>Copiar o código</b> (abaixo).</li>
+    <li>Abra <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener"><b>script.google.com</b></a> (com a conta do seu Google Agenda). Abre um projeto novo com um texto de exemplo: apague tudo (Ctrl+A, Delete) e cole o código (Ctrl+V). Clique no disquete <b>Salvar</b>.</li>
+    <li>No topo, ao lado de “Depurar”, escolha a função <b>testar</b> e clique em <b>Executar</b>. O Google pede autorização: <b>Revisar permissões</b> → escolha sua conta → <b>Avançado</b> → <b>Acessar projeto (não seguro)</b> → <b>Permitir</b>. (Esse aviso aparece porque o projeto é seu e não foi “verificado”; é normal.)</li>
+    <li>Clique no botão azul <b>Implantar</b> (canto superior direito) → <b>Nova implantação</b> → na engrenagem ao lado de “Selecione o tipo”, escolha <b>App da Web</b>. Em <b>Executar como</b>: <b>Eu</b>. Em <b>Quem pode acessar</b>: <b>Qualquer pessoa</b>. Clique em <b>Implantar</b>.</li>
+    <li>Copie o <b>URL do app da Web</b> (termina com <b>/exec</b>), cole no campo abaixo e clique em <b>Salvar e testar</b>.</li>
+  </ol>
+  <label for="gcCodigo">Código da ponte (já tem a sua senha de segurança dentro)</label>
+  <textarea id="gcCodigo" rows="6" readonly style="font-family:monospace;font-size:12px"></textarea>
+  <div class="acoes"><button type="button" class="min" id="gcCopiar">📋 Copiar o código</button></div>
+  <label for="gcUrl" style="margin-top:12px">URL do app da Web</label>
+  <input id="gcUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <p class="meta">Só quem tem esse endereço <b>e</b> a senha de segurança consegue usar a ponte. A senha fica guardada no banco do escritório, não no site público.</p>
+  <div class="rodape"><button type="button" class="perigo oculto" id="gcDesligar">Desconectar</button><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri" id="gcSalvar">Salvar e testar</button></div></div>
+</form></dialog>
+<dialog id="dAgNova"><form method="dialog">
+  <h3>Nova atividade</h3>
+  <label for="agNovaData">Data</label><input id="agNovaData" type="date">
+  <div class="agnovas">
+    <button type="button" data-agnova="audiência">⚖️ Audiência</button><button type="button" data-agnova="perícia">🩺 Perícia</button>
+    <button type="button" data-agnova="reunião com cliente">👥 Reunião</button><button type="button" data-agnova="diligência">🚶 Diligência</button>
+    <button type="button" data-agnova="atendimento">☎️ Atendimento</button><button type="button" data-agnova="outro">📅 Evento</button>
+    <button type="button" data-agnova="tar">📌 Tarefa</button><button type="button" data-agnova="prz">⏱ Prazo</button>
+    <button type="button" data-agnova="rec">↑ Receita</button><button type="button" data-agnova="desp">↓ Despesa</button>
+  </div>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Cancelar</button></div></div>
+</form></dialog>
+<dialog id="dGev"><form method="dialog">
+  <h3 id="gevTit">Evento do Google Agenda</h3>
+  <div id="gevInfo" style="margin-top:8px"></div>
+  <p class="meta">Este evento está só no Google Agenda. Para vinculá-lo a um cliente ou processo, traga para o sistema (não duplica no Google).</p>
+  <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri" id="gevTrazer">Trazer para o sistema</button></div></div>
 </form></dialog>
 <dialog id="dAcao"><form method="dialog" id="fAcao">
   <h3 id="dAcaoTit">Ação cabível</h3>
@@ -860,6 +929,8 @@ async function carregarTudo() {
     pt.sort((x, y) => ordNome(x.nome, y.nome));
     c.sort((x, y) => ordNome(x.nome, y.nome));
     et.sort((x, y) => ordNome(x.nome, y.nome));
+    const cf = await sb.from('configuracoes').select('*');
+    dados.cfgSemTabela = !!cf.error; dados.cfg = Object.fromEntries((cf.data || []).map(x => [x.chave, x.valor]));
     const ac = await sb.from('acoes_cabiveis').select('*').order('criado_em');
     dados.acoesSemTabela = !!ac.error; dados.acoes = ac.error ? [] : ac.data;
     dados = { ...dados, pubs: p, prazos: z, procs: r, clis: c, advs: a, lancs: l, conts: k, ets: et, cliEts: ce, procEts: pe, atends: at, comps: co, tarefas: ta, notas: an, partes: pt, procPartes: pp, feriados: fe || [], andams: am || [] };
@@ -1784,10 +1855,11 @@ function workflowsPub(p) {
 async function inserirItem(it, p, v) {
   const desc = (it.desc || '') + (!v.processo_id && p.numero_processo ? ` Processo ${mascara(p.numero_mascara || p.numero_processo)}.` : '');
   if (it.tipo === 'tarefa') return sb.from('tarefas').insert({ titulo: it.titulo, situacao: 'a_fazer', prioridade: it.pri || 'normal', vencimento: it.data || null, responsavel_id: v.responsavel_id, cliente_id: v.cliente_id, processo_id: v.processo_id, descricao: desc.trim() || null });
-  if (it.tipo === 'prazo') return sb.from('prazos').insert({ descricao: it.titulo, processo_id: v.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao, dias: it.dias || null, contagem: it.cont || 'uteis', data_fim: it.data || null, classificacao: it.data ? 'estimado' : 'pendente', concluido: false });
+  if (it.tipo === 'prazo') return gDepois('prazos', await sb.from('prazos').insert({ descricao: it.titulo, processo_id: v.processo_id, publicacao_id: p.id, data_inicio: p.data_disponibilizacao, dias: it.dias || null, contagem: it.cont || 'uteis', data_fim: it.data || null, classificacao: it.data ? 'estimado' : 'pendente', concluido: false }).select().maybeSingle(), true);
   const desp = it.tipo === 'despacho';
-  return sb.from('compromissos').insert({ tipo: desp ? 'outro' : it.tipo, titulo: desp && !/despacho/i.test(it.titulo) ? 'Despacho: ' + it.titulo : it.titulo, data: it.data, hora: it.hora || null, cliente_id: v.cliente_id, processo_id: v.processo_id, responsavel_id: v.responsavel_id, concluido: false, observacoes: desc.trim() || null });
+  return gDepois('compromissos', await sb.from('compromissos').insert({ tipo: desp ? 'outro' : it.tipo, titulo: desp && !/despacho/i.test(it.titulo) ? 'Despacho: ' + it.titulo : it.titulo, data: it.data, hora: it.hora || null, cliente_id: v.cliente_id, processo_id: v.processo_id, responsavel_id: v.responsavel_id, concluido: false, observacoes: desc.trim() || null }).select().maybeSingle(), true);
 }
+async function gDepois(tabela, r, quer) { if (!r.error && r.data) await gSync(tabela, r.data, quer); return r; }
 function vincAtiv() { const processo_id = $('atProc').value || null; return { processo_id, cliente_id: $('atCli').value || procPorId(processo_id)?.cliente_id || null, responsavel_id: $('atResp').value || null }; }
 function rListaAtiv() {
   const pid = $('atProc').value, todas = $('atTodas').checked;
@@ -1957,6 +2029,7 @@ function abrirPrazo(z, base = {}) {
   $('przConf').textContent = z && z.conferido_em ? `Conferido em ${new Date(z.conferido_em).toLocaleString('pt-BR')}.` : '';
   $('przExcluir').classList.toggle('oculto', !z);
   $('przDjen').checked = !!(v.publicacao_id || base.publicacao_id); $('przCalcMsg').textContent = '';
+  caixaGoogle('gcPrazo', z ? !!z.google_event_id : true);
   $('dPrazo').showModal();
 }
 $('przCalc').addEventListener('click', () => {
@@ -1977,13 +2050,16 @@ $('fPrazo').addEventListener('submit', async e => {
     classificacao: $('przClass').value, concluido: $('przConc').value === 'true',
   };
   if (!editando.prazo && editando.prazoBase?.publicacao_id) reg.publicacao_id = editando.prazoBase.publicacao_id;
-  const { error } = await (editando.prazo ? sb.from('prazos').update(reg).eq('id', editando.prazo) : sb.from('prazos').insert(reg));
-  if (error) return falhou(error);
+  const quer = $('gcPrazo').checked && !reg.concluido;
+  const res = await (editando.prazo ? sb.from('prazos').update(reg).eq('id', editando.prazo).select().maybeSingle() : sb.from('prazos').insert(reg).select().maybeSingle());
+  if (res.error) return falhou(res.error);
+  await gSync('prazos', res.data, quer || (reg.concluido && !!res.data?.google_event_id));
   if (reg.publicacao_id) await sb.from('publicacoes').update({ status: 'tratada' }).eq('id', reg.publicacao_id).eq('status', 'nova');
   $('dPrazo').close(); aviso('Prazo salvo.'); await carregarTudo(); rota();
 });
 $('przExcluir').addEventListener('click', async e => {
   if (!confirmar2(e.target, 'Clique de novo para excluir')) return;
+  await gApagar('prazos', editando.prazo);
   const { error } = await sb.from('prazos').delete().eq('id', editando.prazo); if (error) return falhou(error);
   $('dPrazo').close(); aviso('Prazo excluído.'); await carregarTudo(); rota();
 });
@@ -2792,9 +2868,12 @@ function rCliHist() {
   ligarHist($('cHist'), 'cliente_id', c);
 }
 
-// ===== Agenda =====
+// ===== Agenda completa (compromissos, tarefas, prazos, financeiro e Google Agenda) =====
 const TIPOS_COMP = ['audiência', 'perícia', 'reunião com cliente', 'atendimento', 'diligência', 'prazo interno', 'outro'];
-$('agTipo').innerHTML = '<option value="">Todos</option>' + TIPOS_COMP.map(t => `<option>${esc(t)}</option>`).join('');
+let agRef = (() => { const d = hoje(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), agDiaSel = null;
+const gCache = new Map(); let gCarregando = false, gErro = '';
+const gCfg = () => (dados.cfg || {}).google_agenda || null;
+const gConectado = () => !!(gCfg()?.url && gCfg()?.token);
 function linkGoogle(x) {
   const d = String(x.data).replace(/-/g, '');
   let datas;
@@ -2811,16 +2890,217 @@ function listaAgenda(l) {
     xs.sort((a, b) => String(a.hora || '').localeCompare(String(b.hora || ''))).map(x => { const c = cliPorId(x.cliente_id), p = procPorId(x.processo_id);
       return `<div class="item" data-comp="${esc(x.id)}" style="cursor:pointer${x.concluido ? ';opacity:.6' : ''}"><div class="topo"><span class="tit">${x.hora ? esc(x.hora.slice(0, 5)) + ' · ' : ''}${esc(x.titulo)}</span><span class="tag ${x.tipo === 'audiência' || x.tipo === 'perícia' ? 'pendente' : ''}">${esc(x.tipo)}</span></div>
       <div class="meta">${[c ? c.nome : '', p ? numProc(p) : '', x.local || ''].filter(Boolean).map(esc).join(' · ')}</div>
-      <div class="acoes"><a href="${esc(linkGoogle(x))}" target="_blank" rel="noopener" style="font-size:14px">Google Agenda</a>${x.concluido ? ' <span class="tag pago">realizado</span>' : ''}</div></div>`; }).join('') + '</div></div>').join('');
+      <div class="acoes">${x.google_event_id ? '<span class="tag lida">no Google Agenda</span>' : `<a href="${esc(linkGoogle(x))}" target="_blank" rel="noopener" style="font-size:14px">Google Agenda</a>`}${x.concluido ? ' <span class="tag pago">realizado</span>' : ''}</div></div>`; }).join('') + '</div></div>').join('');
+}
+// ---------- ponte com o Google Agenda (Apps Script do próprio usuário) ----------
+async function gChamar(acao, dadosReq = {}) {
+  const c = gCfg(); if (!c) throw new Error('Google Agenda não conectado.');
+  let r;
+  if (acao === 'listar') r = await fetch(`${c.url}?${new URLSearchParams({ acao, token: c.token, ...dadosReq })}`);
+  else r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token: c.token, ...dadosReq }) });
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch { throw new Error('A ponte do Google não respondeu direito. Confira se foi implantada como "App da Web" com acesso "Qualquer pessoa".'); }
+  if (j.erro) throw new Error(j.erro === 'token' ? 'Código de segurança da ponte não confere. Copie o código de novo no Apps Script e reimplante.' : j.erro);
+  return j;
+}
+function gPayload(tabela, x) {
+  const c = cliPorId(x.cliente_id), p = procPorId(x.processo_id) || null;
+  const desc = [c ? 'Cliente: ' + c.nome : '', p ? 'Processo: ' + numProc(p) + (p.tribunal ? ' (' + p.tribunal + ')' : '') : '', x.observacoes || x.descricao || '', 'Criado pelo VY Gestão'].filter(Boolean).join('\n');
+  if (tabela === 'compromissos') {
+    const T = x.tipo ? x.tipo[0].toUpperCase() + x.tipo.slice(1) : 'Compromisso';
+    const lemb = x.tipo === 'audiência' ? [10080, 2880, 1440] : x.tipo === 'perícia' ? [7200, 2880, 1440] : (x.hora ? [1440, 60] : [1440]);
+    return { titulo: `${T} – ${x.titulo}${c ? ' (' + c.nome.split(' ').slice(0, 2).join(' ') + ')' : ''}`, data: x.data, hora: x.hora ? String(x.hora).slice(0, 5) : '', duracao: 60, local: x.local || '', descricao: desc, lembretes: lemb, vy: 'comp:' + x.id };
+  }
+  if (tabela === 'tarefas') return { titulo: `📌 ${x.titulo}${c ? ' (' + c.nome.split(' ').slice(0, 2).join(' ') + ')' : ''}`, data: x.vencimento, hora: '', local: '', descricao: desc, lembretes: [1440], vy: 'tar:' + x.id };
+  return { titulo: `⏱ Prazo: ${x.descricao}${p ? ' – ' + numProc(p) : ''} (${x.classificacao || 'pendente'})`, data: x.data_fim, hora: '', local: '', descricao: desc + (x.classificacao !== 'confirmado' ? '\nPrazo ESTIMADO/PENDENTE: conferir a intimação.' : ''), lembretes: [4320, 1440], vy: 'prz:' + x.id };
+}
+async function gSync(tabela, x, quer) {
+  if (!gConectado() || !x || dados.cfgSemTabela) return;
+  const dataCampo = tabela === 'compromissos' ? x.data : tabela === 'tarefas' ? x.vencimento : x.data_fim;
+  const concluido = tabela === 'tarefas' ? x.situacao === 'feito' : !!x.concluido;
+  try {
+    if (quer && dataCampo && !(concluido && !x.google_event_id)) {
+      const pl = gPayload(tabela, x);
+      if (x.google_event_id) { try { await gChamar('atualizar', { id: x.google_event_id, ...pl }); } catch (e) { if (!/não encontrado|not found/i.test(e.message)) throw e; x.google_event_id = null; } }
+      if (!x.google_event_id) { const r = await gChamar('criar', pl); await sb.from(tabela).update({ google_event_id: r.id }).eq('id', x.id); x.google_event_id = r.id; }
+    } else if (!quer && x.google_event_id) {
+      try { await gChamar('excluir', { id: x.google_event_id }); } catch { }
+      await sb.from(tabela).update({ google_event_id: null }).eq('id', x.id); x.google_event_id = null;
+    }
+    gCache.clear();
+  } catch (e) { aviso('Salvo no sistema, mas não consegui atualizar o Google Agenda: ' + e.message, true); }
+}
+async function gApagar(tabela, id) {
+  const x = (tabela === 'compromissos' ? dados.comps : tabela === 'tarefas' ? dados.tarefas : dados.prazos).find(y => y.id === id);
+  if (x?.google_event_id && gConectado()) { try { await gChamar('excluir', { id: x.google_event_id }); gCache.clear(); } catch { } }
+}
+function caixaGoogle(idChk, marcado) { const b = $(idChk).closest('.gcBox'); b.classList.toggle('oculto', !gConectado()); $(idChk).checked = !!marcado; }
+const CODIGO_PONTE = token => `// VY Gestão – ponte com o Google Agenda (cole tudo no Apps Script)
+const TOKEN = '${token}';
+function doGet(e) { return saida(processar(e.parameter)); }
+function doPost(e) { return saida(processar(JSON.parse(e.postData.contents))); }
+function saida(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function dataBR(d, h) { return new Date(d + 'T' + (h || '12:00') + ':00-03:00'); }
+function processar(p) {
+  if (!p || p.token !== TOKEN) return { erro: 'token' };
+  try {
+    const tz = Session.getScriptTimeZone();
+    if (p.acao === 'teste') return { ok: true, agenda: CalendarApp.getDefaultCalendar().getName() };
+    if (p.acao === 'listar') {
+      const ini = dataBR(p.inicio, '00:00'), fim = dataBR(p.fim, '23:59'), out = [];
+      CalendarApp.getAllCalendars().forEach(function (cal) {
+        if (cal.isHidden()) return;
+        cal.getEvents(ini, fim).forEach(function (ev) {
+          const dia = ev.isAllDayEvent();
+          out.push({ id: ev.getId(), agenda: cal.getName(), cor: cal.getColor(), titulo: ev.getTitle(), diaInteiro: dia,
+            inicio: dia ? Utilities.formatDate(ev.getAllDayStartDate(), tz, 'yyyy-MM-dd') : ev.getStartTime().toISOString(),
+            fim: dia ? Utilities.formatDate(ev.getAllDayEndDate(), tz, 'yyyy-MM-dd') : ev.getEndTime().toISOString(),
+            local: ev.getLocation(), descricao: String(ev.getDescription() || '').slice(0, 600), vy: ev.getTag('vy') || '' });
+        });
+      });
+      return { eventos: out };
+    }
+    if (p.acao === 'criar' || p.acao === 'atualizar') {
+      const cal = CalendarApp.getDefaultCalendar(); let ev;
+      if (p.acao === 'atualizar') { ev = cal.getEventById(p.id); if (!ev) return { erro: 'evento não encontrado' }; ev.setTitle(p.titulo); ev.setDescription(p.descricao || ''); ev.setLocation(p.local || ''); }
+      if (p.hora) { const i = dataBR(p.data, p.hora), f = new Date(i.getTime() + (p.duracao || 60) * 60000); if (ev) ev.setTime(i, f); else ev = cal.createEvent(p.titulo, i, f, { description: p.descricao || '', location: p.local || '' }); }
+      else { const d = dataBR(p.data); if (ev) ev.setAllDayDate(d); else ev = cal.createAllDayEvent(p.titulo, d, { description: p.descricao || '', location: p.local || '' }); }
+      if (p.lembretes && p.lembretes.length) { ev.removeAllReminders(); p.lembretes.slice(0, 5).forEach(function (m) { ev.addPopupReminder(m); }); }
+      if (p.vy) ev.setTag('vy', p.vy);
+      return { id: ev.getId() };
+    }
+    if (p.acao === 'excluir') { const ev = CalendarApp.getDefaultCalendar().getEventById(p.id); if (ev) ev.deleteEvent(); return { ok: true }; }
+    return { erro: 'ação desconhecida' };
+  } catch (err) { return { erro: String(err) }; }
+}
+function testar() { Logger.log(CalendarApp.getDefaultCalendar().getName()); }
+`;
+async function salvarCfg(chave, valor) {
+  const { error } = await sb.from('configuracoes').upsert({ chave, valor, atualizado_em: new Date().toISOString() });
+  if (error) throw error; (dados.cfg = dados.cfg || {})[chave] = valor;
+}
+function abrirGcal() {
+  if (dados.cfgSemTabela) return aviso('Rode antes o arquivo etapa16_agenda_google.sql no Supabase.', true);
+  const c = gCfg() || {};
+  if (!c.token) c.token = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+  $('gcCodigo').value = CODIGO_PONTE(c.token); $('gcUrl').value = c.url || ''; $('gcCodigo').dataset.token = c.token;
+  $('gcStatus').innerHTML = gConectado() ? '<span class="tag pago">Conectado</span>' : '<span class="tag pendente">Ainda não conectado</span>';
+  $('gcDesligar').classList.toggle('oculto', !gConectado()); $('dGcal').showModal();
+}
+$('gcCopiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('gcCodigo').value); aviso('Código copiado. Cole no Apps Script.'); } catch { $('gcCodigo').select(); } });
+$('gcSalvar').addEventListener('click', async () => {
+  const url = $('gcUrl').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)) return aviso('Cole o endereço do App da Web (começa com https://script.google.com/macros/s/ e termina com /exec).', true);
+  const ant = gCfg();
+  try {
+    dados.cfg = dados.cfg || {}; dados.cfg.google_agenda = { url, token: $('gcCodigo').dataset.token };
+    $('gcStatus').textContent = 'Testando a conexão...';
+    const r = await gChamar('teste');
+    await salvarCfg('google_agenda', dados.cfg.google_agenda);
+    $('gcStatus').innerHTML = `<span class="tag pago">Conectado</span> à agenda “${esc(r.agenda)}”.`; gCache.clear(); $('gcDesligar').classList.remove('oculto');
+    aviso('Google Agenda conectado.'); if (location.hash === '#agenda') rAgenda();
+  } catch (e) { dados.cfg.google_agenda = ant; $('gcStatus').innerHTML = `<span class="tag atrasado">Não conectou</span> ${esc(e.message)}`; }
+});
+$('gcDesligar').addEventListener('click', async e => {
+  if (!confirmar2(e.target, 'Clique de novo para desconectar', 'Desconectar')) return;
+  try { await sb.from('configuracoes').delete().eq('chave', 'google_agenda'); delete dados.cfg.google_agenda; gCache.clear(); $('dGcal').close(); aviso('Google Agenda desconectado (nada foi apagado do Google).'); rAgenda(); } catch (er) { falhou(er); }
+});
+// ---------- montagem da agenda ----------
+const AG_TIPOS = [['comp', 'Compromissos'], ['tar', 'Tarefas'], ['prz', 'Prazos'], ['fin', 'Financeiro'], ['g', 'Google Agenda']];
+function agFiltros() { const f = {}; AG_TIPOS.forEach(([k]) => f[k] = $('agt_' + k).checked); f.feitas = $('agt_feitas').checked; f.resp = $('agResp').value; return f; }
+function agIntervalo() { const ini = new Date(agRef); ini.setDate(1 - ((ini.getDay() + 6) % 7)); const fim = new Date(ini); fim.setDate(ini.getDate() + 41); return [isoLocal(ini), isoLocal(fim)]; }
+function agItens(ini, fim) {
+  const f = agFiltros(), dentro = d => d && d >= ini && d <= fim, out = [];
+  const okResp = r => !f.resp || !r || r === f.resp;
+  const gIds = new Set([...dados.comps, ...dados.tarefas, ...dados.prazos].map(x => x.google_event_id).filter(Boolean));
+  if (f.comp) dados.comps.filter(x => dentro(x.data) && okResp(x.responsavel_id) && (f.feitas || !x.concluido)).forEach(x => out.push({ k: 'comp', id: x.id, data: x.data, hora: x.hora ? String(x.hora).slice(0, 5) : '', titulo: `${x.tipo}: ${x.titulo}`, sub: [cliPorId(x.cliente_id)?.nome, procPorId(x.processo_id) && numProc(procPorId(x.processo_id)), x.local].filter(Boolean).join(' · '), feito: x.concluido, g: !!x.google_event_id, forte: x.tipo === 'audiência' || x.tipo === 'perícia' }));
+  if (f.tar) dados.tarefas.filter(x => dentro(x.vencimento) && okResp(x.responsavel_id) && (f.feitas || x.situacao !== 'feito')).forEach(x => out.push({ k: 'tar', id: x.id, data: x.vencimento, hora: '', titulo: x.titulo, sub: [cliPorId(x.cliente_id)?.nome, procPorId(x.processo_id) && numProc(procPorId(x.processo_id))].filter(Boolean).join(' · '), feito: x.situacao === 'feito', g: !!x.google_event_id, forte: x.prioridade === 'alta' }));
+  if (f.prz) dados.prazos.filter(x => dentro(x.data_fim) && (f.feitas || !x.concluido)).forEach(x => out.push({ k: 'prz', id: x.id, data: x.data_fim, hora: '', titulo: 'Prazo: ' + x.descricao, sub: [procPorId(x.processo_id) && numProc(procPorId(x.processo_id)), x.classificacao].filter(Boolean).join(' · '), feito: x.concluido, g: !!x.google_event_id, forte: !x.concluido }));
+  if (f.fin) dados.lancs.filter(x => dentro(x.vencimento) && (f.feitas || !x.pago_em)).forEach(x => out.push({ k: 'fin', id: x.id, data: x.vencimento, hora: '', titulo: `${x.tipo === 'receita' ? '↑' : '↓'} ${x.descricao}`, sub: [brlAc(x.valor), cliPorId(x.cliente_id)?.nome].filter(Boolean).join(' · '), feito: !!x.pago_em, rec: x.tipo === 'receita' }));
+  if (f.g && gConectado()) (gCache.get(ini + '|' + fim) || []).filter(e => !gIds.has(e.id) && !(e.vy && /^(comp|tar|prz):/.test(e.vy) && [...dados.comps, ...dados.tarefas, ...dados.prazos].some(x => e.vy.endsWith(':' + x.id)))).forEach(e => {
+    const d = e.diaInteiro ? e.inicio : isoLocal(new Date(e.inicio)), h = e.diaInteiro ? '' : new Date(e.inicio).toTimeString().slice(0, 5);
+    if (dentro(d)) out.push({ k: 'g', id: e.id, data: d, hora: h, titulo: e.titulo || '(sem título)', sub: [e.agenda, e.local].filter(Boolean).join(' · '), ev: e });
+  });
+  return out.sort((a, b) => a.data.localeCompare(b.data) || (a.hora || '99').localeCompare(b.hora || '99') || ['comp', 'prz', 'tar', 'g', 'fin'].indexOf(a.k) - ['comp', 'prz', 'tar', 'g', 'fin'].indexOf(b.k));
+}
+const AG_ICO = { comp: '⚖️', tar: '📌', prz: '⏱', fin: '$', g: 'G' };
+function agChip(x, longo) {
+  return `<button type="button" class="agi agi-${x.k}${x.forte ? ' forte' : ''}${x.feito ? ' feito' : ''}${x.k === 'fin' ? (x.rec ? ' rec' : ' desp') : ''}" data-agk="${x.k}" data-agid="${esc(x.id)}" title="${esc(x.titulo + (x.sub ? ' — ' + x.sub : ''))}"><span class="ico">${AG_ICO[x.k]}</span>${x.hora ? `<b>${esc(x.hora)}</b> ` : ''}${esc(x.titulo)}${x.g && x.k !== 'g' ? ' <span class="gmark" title="Também no Google Agenda">G</span>' : ''}${longo && x.sub ? `<span class="meta" style="display:block;margin-left:22px">${esc(x.sub)}</span>` : ''}</button>`;
+}
+async function gCarregar(ini, fim) {
+  const k = ini + '|' + fim; if (!gConectado() || gCache.has(k) || gCarregando) return;
+  gCarregando = true; gErro = ''; $('agStatusG').textContent = 'Buscando eventos do Google Agenda...';
+  try { const r = await gChamar('listar', { inicio: ini, fim }); gCache.set(k, r.eventos || []); }
+  catch (e) { gErro = e.message; gCache.set(k, []); }
+  finally { gCarregando = false; if (location.hash === '#agenda') rAgenda(); }
 }
 function rAgenda() {
-  const f = $('agFiltro').value, t = $('agTipo').value;
-  let l = dados.comps.filter(x => (!t || x.tipo === t) && (f === 'todos' || (f === 'hoje' && faltam(x.data) === 0) || (f === 'prox' && faltam(x.data) >= 0) || (f === 'passados' && faltam(x.data) < 0)));
-  if (f === 'passados') l = l.slice().reverse();
-  $('agLista').innerHTML = listaAgenda(l) || '<div class="vazio">Nenhum compromisso.</div>';
+  const sel = $('agResp').value; $('agResp').innerHTML = '<option value="">Todos</option>' + dados.advs.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? 'selected' : ''}>${esc(a.nome)}</option>`).join('');
+  $('agMes').textContent = (m => m[0].toUpperCase() + m.slice(1))(agRef.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+  const [ini, fim] = agIntervalo(), itens = agItens(ini, fim), visao = $('agVisao').value;
+  $('agStatusG').innerHTML = dados.cfgSemTabela ? 'Para ligar o Google Agenda, rode o arquivo <b>etapa16_agenda_google.sql</b> no Supabase.' : !gConectado() ? 'Google Agenda ainda não conectado — clique em <b>⚙ Google Agenda</b>.' : gErro ? `<span style="color:var(--verm)">Google Agenda: ${esc(gErro)}</span>` : gCache.has(ini + '|' + fim) ? `Google Agenda conectado · ${gCache.get(ini + '|' + fim).length} evento(s) no período. <a href="javascript:void 0" id="agGrecarregar">atualizar</a>` : 'Buscando eventos do Google Agenda...';
+  if (gConectado() && !gCache.has(ini + '|' + fim)) gCarregar(ini, fim);
+  const porDia = new Map(); itens.forEach(x => { if (!porDia.has(x.data)) porDia.set(x.data, []); porDia.get(x.data).push(x); });
+  const hj = isoLocal(hoje()), mes = agRef.getMonth();
+  if (visao === 'mes') {
+    let h = '<div class="agcal"><div class="agcab">' + ['seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.', 'dom.'].map(d => `<div>${d}</div>`).join('') + '</div><div class="aggrade">';
+    const d = paraData(ini);
+    for (let i = 0; i < 42; i++) {
+      const iso = isoLocal(d), xs = porDia.get(iso) || [], fora = d.getMonth() !== mes;
+      h += `<div class="agdia${fora ? ' fora' : ''}${iso === hj ? ' hoje' : ''}${iso === agDiaSel ? ' sel' : ''}" data-agdia="${iso}"><div class="agnum">${d.getDate()}</div>${xs.slice(0, 3).map(x => agChip(x)).join('')}${xs.length > 3 ? `<a href="javascript:void 0" class="agmais" data-agdia="${iso}">+ ${xs.length - 3} atividade(s)</a>` : ''}</div>`;
+      d.setDate(d.getDate() + 1);
+    }
+    $('agGrade').innerHTML = h + '</div></div>';
+  } else {
+    const dias = [...porDia.keys()].filter(k => paraData(k).getMonth() === mes).sort();
+    $('agGrade').innerHTML = dias.map(k => `<div class="dia"><h3>${esc(paraData(k).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))}${k === hj ? ' · hoje' : ''}</h3><div class="aglista">${porDia.get(k).map(x => agChip(x, true)).join('')}</div></div>`).join('') || '<div class="vazio">Nada neste mês com os filtros escolhidos.</div>';
+  }
+  if (agDiaSel && visao === 'mes') {
+    const xs = porDia.get(agDiaSel) || [];
+    $('agDia').innerHTML = `<div class="dia"><h3>${esc(paraData(agDiaSel).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h3><div class="aglista">${xs.map(x => agChip(x, true)).join('') || '<div class="meta">Nada neste dia.</div>'}</div><div class="acoes" style="margin-top:8px"><button class="min pri" id="agNovoDia">+ Adicionar neste dia</button></div></div>`;
+  } else $('agDia').innerHTML = '';
 }
-['agFiltro', 'agTipo'].forEach(i => $(i).addEventListener('change', rAgenda));
-$('agNovo').addEventListener('click', () => abrirComp(null));
+function agNovoMenu(data) { $('agNovaData').value = data || agDiaSel || isoLocal(hoje()); $('dAgNova').showModal(); }
+$('dAgNova').addEventListener('click', e => {
+  const b = e.target.closest('[data-agnova]'); if (!b) return; const d = $('agNovaData').value || isoLocal(hoje()), t = b.dataset.agnova; $('dAgNova').close();
+  if (t === 'tar') abrirTar(null, { vencimento: d });
+  else if (t === 'prz') abrirPrazo(null, { data_fim: d });
+  else if (t === 'rec' || t === 'desp') abrirLanc(null, { tipo: t === 'rec' ? 'receita' : 'despesa', vencimento: d });
+  else abrirComp(null, { tipo: t, data: d });
+});
+$('agAnt').addEventListener('click', () => { agRef = new Date(agRef.getFullYear(), agRef.getMonth() - 1, 1); agDiaSel = null; rAgenda(); });
+$('agProx').addEventListener('click', () => { agRef = new Date(agRef.getFullYear(), agRef.getMonth() + 1, 1); agDiaSel = null; rAgenda(); });
+$('agHoje').addEventListener('click', () => { const d = hoje(); agRef = new Date(d.getFullYear(), d.getMonth(), 1); agDiaSel = isoLocal(d); rAgenda(); });
+['agVisao', 'agResp', ...AG_TIPOS.map(([k]) => 'agt_' + k), 'agt_feitas'].forEach(i => $(i).addEventListener('change', () => { try { localStorage.setItem('vy-ag-' + i, $(i).type === 'checkbox' ? $(i).checked : $(i).value); } catch { } rAgenda(); }));
+try { [...AG_TIPOS.map(([k]) => 'agt_' + k), 'agt_feitas'].forEach(i => { const v = localStorage.getItem('vy-ag-' + i); if (v != null) $(i).checked = v === 'true'; }); const v = localStorage.getItem('vy-ag-agVisao'); $('agVisao').value = v || (innerWidth < 760 ? 'lista' : 'mes'); } catch { }
+$('agNovo').addEventListener('click', () => agNovoMenu());
+$('agGcal').addEventListener('click', abrirGcal);
+$('v-agenda').addEventListener('click', e => {
+  if (e.target.id === 'agGrecarregar') { gCache.clear(); return rAgenda(); }
+  if (e.target.id === 'agNovoDia') return agNovoMenu(agDiaSel);
+  const it = e.target.closest('[data-agk]');
+  if (it) {
+    const k = it.dataset.agk, id = it.dataset.agid;
+    if (k === 'comp') return abrirComp(dados.comps.find(x => x.id === id));
+    if (k === 'tar') return abrirTar(dados.tarefas.find(x => x.id === id));
+    if (k === 'prz') return abrirPrazo(dados.prazos.find(x => x.id === id));
+    if (k === 'fin') return abrirLanc(dados.lancs.find(x => x.id === id));
+    if (k === 'g') { const [ini, fim] = agIntervalo(), ev = (gCache.get(ini + '|' + fim) || []).find(x => x.id === id); return ev && abrirEventoG(ev); }
+  }
+  const dia = e.target.closest('[data-agdia]'); if (dia) { agDiaSel = agDiaSel === dia.dataset.agdia && !e.target.closest('.agmais') ? null : dia.dataset.agdia; rAgenda(); }
+});
+let evGAtual = null;
+function abrirEventoG(ev) {
+  evGAtual = ev; const ini = ev.diaInteiro ? fmt(ev.inicio) + ' (dia inteiro)' : new Date(ev.inicio).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' });
+  $('gevTit').textContent = ev.titulo || '(sem título)';
+  $('gevInfo').innerHTML = `<p><b>Quando:</b> ${esc(ini)}</p>${ev.local ? `<p><b>Local:</b> ${esc(ev.local)}</p>` : ''}<p><b>Agenda:</b> ${esc(ev.agenda)}</p>${ev.descricao ? `<div class="texto">${esc(ev.descricao)}</div>` : ''}`;
+  $('dGev').showModal();
+}
+$('gevTrazer').addEventListener('click', () => {
+  const ev = evGAtual; if (!ev) return; $('dGev').close();
+  const t = semAcento(ev.titulo || '').toLowerCase(), tipo = /audienc/.test(t) ? 'audiência' : /pericia/.test(t) ? 'perícia' : /reuniao|atendimento/.test(t) ? 'reunião com cliente' : 'outro';
+  abrirComp(null, { tipo, titulo: ev.titulo, data: ev.diaInteiro ? ev.inicio : isoLocal(new Date(ev.inicio)), hora: ev.diaInteiro ? null : new Date(ev.inicio).toTimeString().slice(0, 5), local: ev.local || null, observacoes: ev.descricao || null, google_event_id: ev.id });
+});
+
 const CAMPOS_COMP = [
   ['tipo', 'Tipo', 'sel', TIPOS_COMP.map(t => [t, t])], ['titulo', 'Título', 'text'],
   ['data', 'Data', 'date'], ['hora', 'Horário', 'time'],
@@ -2837,6 +3117,8 @@ function abrirComp(x, base = {}) {
   if (v.hora) $('g_hora').value = String(v.hora).slice(0, 5);
   $('g_cliente_id').addEventListener('change', () => { $('g_processo_id').innerHTML = opcoesProc(null, $('g_cliente_id').value || null); });
   $('compExcluir').classList.toggle('oculto', !x);
+  editando.compGid = x ? null : (base.google_event_id || null);
+  caixaGoogle('gcComp', x ? !!x.google_event_id : true);
   $('dComp').showModal();
 }
 $('fComp').addEventListener('submit', async e => {
@@ -2844,10 +3126,12 @@ $('fComp').addEventListener('submit', async e => {
   const reg = lerForm(CAMPOS_COMP, 'g_');
   if (!reg.titulo || !reg.data) return aviso('Informe título e data.', true);
   if (!reg.cliente_id && reg.processo_id) reg.cliente_id = procPorId(reg.processo_id)?.cliente_id || null;
-  const { error } = await (editando.comp ? sb.from('compromissos').update(reg).eq('id', editando.comp) : sb.from('compromissos').insert(reg)); if (error) return falhou(error);
-  $('dComp').close(); aviso('Compromisso salvo.'); await carregarTudo(); depois();
+  if (!editando.comp && editando.compGid) reg.google_event_id = editando.compGid;
+  const quer = $('gcComp').checked;
+  const res = await (editando.comp ? sb.from('compromissos').update(reg).eq('id', editando.comp).select().maybeSingle() : sb.from('compromissos').insert(reg).select().maybeSingle()); if (res.error) return falhou(res.error);
+  $('dComp').close(); aviso('Compromisso salvo.'); await gSync('compromissos', res.data, quer); await carregarTudo(); depois();
 });
-$('compExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; const { error } = await sb.from('compromissos').delete().eq('id', editando.comp); if (error) return falhou(error); $('dComp').close(); await carregarTudo(); depois(); });
+$('compExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; await gApagar('compromissos', editando.comp); const { error } = await sb.from('compromissos').delete().eq('id', editando.comp); if (error) return falhou(error); $('dComp').close(); await carregarTudo(); depois(); });
 function depois() { if (location.hash.startsWith('#cliente-')) { rCliAgenda(); rCliHist(); } else rota(); }
 
 // ===== Tarefas =====
@@ -2888,18 +3172,20 @@ function abrirTar(t, base = {}) {
   $('dTarTit').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
   montarForm($('tarCampos'), CAMPOS_TAR, 't_', v); $('t_responsavel_id').value = v.responsavel_id || '';
   $('t_cliente_id').addEventListener('change', () => { $('t_processo_id').innerHTML = opcoesProc(null, $('t_cliente_id').value || null); });
-  $('tarExcluir').classList.toggle('oculto', !t); $('tarConcluir').classList.toggle('oculto', v.situacao === 'feito'); $('dTar').showModal();
+  $('tarExcluir').classList.toggle('oculto', !t); $('tarConcluir').classList.toggle('oculto', v.situacao === 'feito');
+  caixaGoogle('gcTar', t ? !!t.google_event_id : false); $('dTar').showModal();
 }
 $('fTar').addEventListener('submit', async e => {
   if (e.submitter && e.submitter.value === 'cancel') return; e.preventDefault();
   const reg = lerForm(CAMPOS_TAR, 't_'); if (!reg.titulo) return aviso('Descreva a tarefa.', true);
   if (!reg.cliente_id && reg.processo_id) reg.cliente_id = procPorId(reg.processo_id)?.cliente_id || null;
   reg.concluida_em = reg.situacao === 'feito' ? (dados.tarefas.find(x => x.id === editando.tar)?.concluida_em || new Date().toISOString()) : null;
-  const { error } = await (editando.tar ? sb.from('tarefas').update(reg).eq('id', editando.tar) : sb.from('tarefas').insert(reg)); if (error) return falhou(error);
-  $('dTar').close(); aviso(reg.situacao === 'feito' ? 'Tarefa concluída. Ela saiu das pendentes.' : 'Tarefa salva.'); await carregarTudo(); depois();
+  const quer = $('gcTar').checked && reg.situacao !== 'feito';
+  const res = await (editando.tar ? sb.from('tarefas').update(reg).eq('id', editando.tar).select().maybeSingle() : sb.from('tarefas').insert(reg).select().maybeSingle()); if (res.error) return falhou(res.error);
+  $('dTar').close(); aviso(reg.situacao === 'feito' ? 'Tarefa concluída. Ela saiu das pendentes.' : 'Tarefa salva.'); await gSync('tarefas', res.data, quer || (reg.situacao === 'feito' && !!res.data?.google_event_id)); await carregarTudo(); depois();
 });
 $('tarConcluir').addEventListener('click', () => { $('t_situacao').value = 'feito'; $('fTar').requestSubmit(); });
-$('tarExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; const { error } = await sb.from('tarefas').delete().eq('id', editando.tar); if (error) return falhou(error); $('dTar').close(); await carregarTudo(); depois(); });
+$('tarExcluir').addEventListener('click', async e => { if (!confirmar2(e.target, 'Clique de novo para excluir')) return; await gApagar('tarefas', editando.tar); const { error } = await sb.from('tarefas').delete().eq('id', editando.tar); if (error) return falhou(error); $('dTar').close(); await carregarTudo(); depois(); });
 function rCliAgenda() {
   const c = clienteAtual;
   $('cComps').innerHTML = listaAgenda(dados.comps.filter(x => x.cliente_id === c)) || '<div class="vazio">Nenhum compromisso.</div>';
