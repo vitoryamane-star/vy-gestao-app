@@ -217,7 +217,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 16.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 17)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -301,8 +301,8 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 
 <section id="v-processos" class="vista">
   <h1>Processos</h1><p>Agrupados por cliente, em ordem alfabética. O sistema não deixa cadastrar o mesmo número duas vezes.</p>
-  <div class="abas" id="procAbas"><button data-tipo="judicial" class="ativo">Judiciais</button><button data-tipo="administrativo">Administrativos</button></div>
-  <div class="ferr">
+  <div class="abas" id="procAbas"><button data-tipo="judicial" class="ativo">Judiciais</button><button data-tipo="administrativo">Administrativos</button><button data-tipo="pagamento">💰 Aguardando pagamento</button></div>
+  <div class="ferr" id="procFerr">
     <div><label for="procBusca">Buscar (número, cliente, parte, título)</label><input id="procBusca" type="search"></div>
     <div><label for="procEt">Etiqueta</label><select id="procEt"></select></div>
     <div><label for="procSitF">Situação</label><select id="procSitF"><option value="">Todas</option><option value="ativo">Ativos</option><option value="suspenso">Suspensos</option><option value="arquivado">Arquivados</option></select></div>
@@ -527,6 +527,12 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="rodape"><button type="button" class="perigo" id="procExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 
+<dialog id="dPag"><form method="dialog" id="fPag">
+  <h3 id="dPagTit">Pagamento deferido</h3>
+  <div id="pagBusca"></div>
+  <div class="grade" id="pagCampos"></div>
+  <div class="rodape"><button type="button" class="perigo" id="pagExcluir">Excluir</button><div><button value="cancel" formnovalidate>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
 <dialog id="dLanc"><form method="dialog" id="fLanc">
   <h3 id="dLancTit">Lançamento</h3>
   <div id="lancBusca"></div>
@@ -573,6 +579,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <label for="gcUrl" style="margin-top:12px">URL do app da Web</label>
   <input id="gcUrl" placeholder="https://script.google.com/macros/s/.../exec">
   <p class="meta">Só quem tem esse endereço <b>e</b> a senha de segurança consegue usar a ponte. A senha fica guardada no banco do escritório, não no site público.</p>
+  <p id="gcRes" style="margin:10px 0 0;font-size:16px"></p>
   <div class="rodape"><button type="button" class="perigo oculto" id="gcDesligar">Desconectar</button><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri" id="gcSalvar">Salvar e testar</button></div></div>
 </form></dialog>
 <dialog id="dAgNova"><form method="dialog">
@@ -935,6 +942,8 @@ async function carregarTudo() {
     dados.cfgSemTabela = !!cf.error; dados.cfg = Object.fromEntries((cf.data || []).map(x => [x.chave, x.valor]));
     const ac = await sb.from('acoes_cabiveis').select('*').order('criado_em');
     dados.acoesSemTabela = !!ac.error; dados.acoes = ac.error ? [] : ac.data;
+    const pg = await sb.from('pagamentos_judiciais').select('*').order('criado_em');
+    dados.pagSemTabela = !!pg.error; dados.pags = pg.error ? [] : pg.data;
     dados = { ...dados, pubs: p, prazos: z, procs: r, clis: c, advs: a, lancs: l, conts: k, ets: et, cliEts: ce, procEts: pe, atends: at, comps: co, tarefas: ta, notas: an, partes: pt, procPartes: pp, feriados: fe || [], andams: am || [] };
   } catch (e) { falhou(e); }
 }
@@ -2074,7 +2083,7 @@ function chips(ids) { return ids.map(i => dados.ets.find(e => e.id === i)).filte
 function tabelaProcs(l, agrupar = true) {
   if (!l.length) return '';
   const qtd = id => dados.pubs.filter(x => x.processo_id === id).length;
-  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b> <span class="cp" data-copianum="${esc(numProc(p))}" title="Copiar o número" style="cursor:pointer">📋</span>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Partes">${p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} <span class="meta">x</span> ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Últ. mov.">${celParado(p)}</td></tr>`;
+  const linha = p => `<tr class="clic" data-proc="${esc(p.id)}"><td data-l="Número"><b>${esc(numProc(p))}</b>${pagAberto(p.id) ? ' <span title="Aguardando pagamento">💰</span>' : ''} <span class="cp" data-copianum="${esc(numProc(p))}" title="Copiar o número" style="cursor:pointer">📋</span>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}</td><td data-l="Partes">${p.polo_ativo || p.polo_passivo ? `${esc(p.polo_ativo || '—')} <span class="meta">x</span> ${esc(p.polo_passivo || '—')}` : esc(p.parte_contraria || '')}</td><td data-l="Órgão">${esc([p.tribunal, p.orgao].filter(Boolean).join(' · '))}</td><td data-l="Área">${esc(p.area || '')}</td><td data-l="Etiquetas">${chips(etsDe('p', 'processo_id', p.id))}</td><td data-l="Situação">${esc(p.situacao)}</td><td data-l="Últ. mov.">${celParado(p)}</td></tr>`;
   const cab = '<thead><tr><th>Número / título</th><th>Partes</th><th>Tribunal / órgão</th><th>Área</th><th>Etiquetas</th><th>Situação</th><th>Últ. movimentação</th></tr></thead>';
   if (!agrupar) return `<div class="scroll"><table class="stack">${cab}<tbody>${l.map(linha).join('')}</tbody></table></div>`;
   const grupos = new Map();
@@ -2085,6 +2094,8 @@ function tabelaProcs(l, agrupar = true) {
 }
 function opcoesEt(sel) { return '<option value="">Todas</option>' + dados.ets.map(e => `<option value="${esc(e.id)}" ${e.id === sel ? 'selected' : ''}>${esc(e.nome)}</option>`).join(''); }
 function rProcs() {
+  $('procFerr').classList.toggle('oculto', procTipo === 'pagamento');
+  if (procTipo === 'pagamento') return rPags();
   $('procEt').innerHTML = opcoesEt($('procEt').value);
   $('procImportar').classList.toggle('oculto', procTipo !== 'judicial');
   const q = semAcento($('procBusca').value), qd = so(q), et = $('procEt').value, st = $('procSitF').value, par = Number($('procParF').value || 0);
@@ -2669,6 +2680,125 @@ function lerForm(campos, pref) {
 }
 function catOpcoes(tipo, sel) { $('l_categoria').innerHTML = CATS[tipo].map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
 
+
+// ===== Aguardando pagamento (mandado de pagamento / alvará / RPV) =====
+const TIPOS_PAG = ['Mandado de pagamento', 'Alvará', 'RPV', 'Precatório', 'Transferência / depósito'];
+const SIT_PAG = { aguardando: 'Deferido — aguardando expedição', expedido: 'Expedido — aguardando levantamento', recebido: 'Recebido' };
+const CAMPOS_PAG = [
+  ['cliente_id', 'Cliente', 'cli'], ['processo_id', 'Processo', 'proc'],
+  ['tipo', 'Tipo', 'sel', TIPOS_PAG.map(t => [t, t])], ['situacao', 'Situação', 'sel', Object.entries(SIT_PAG)],
+  ['valor_previsto', 'Valor previsto (R$)', 'money'], ['deferido_em', 'Deferido em', 'date'],
+  ['expedido_em', 'Expedido em', 'date'], ['recebido_em', 'Recebido em', 'date'],
+  ['valor_recebido', 'Valor recebido (R$)', 'money'],
+  ['observacoes', 'Observações (ex.: só honorários sucumbenciais; conta indicada; ID da decisão)', 'textarea', 'inteira'],
+];
+const pagAberto = id => (dados.pags || []).some(g => g.processo_id === id && g.situacao !== 'recebido');
+const RX_PAG = /(mandado de pagamento|alvara (de levantamento|eletronico|judicial)?|requisicao de pequeno valor|\brpv\b|precatorio|levantamento d[aeo]s? (valor|quantia|deposito|importancia)|transferencia eletronica)/;
+const RX_PAG_ORDEM = /(expeca-se|expecam-se|expedir|expedicao|defiro|deferido|autorizo|libere-se|determino a transferencia)/;
+let pagMostrarRec = false;
+function pagIgnorados() { try { return JSON.parse(localStorage.getItem('vy-pag-ignorar') || '[]'); } catch { return []; } }
+function sugestoesPag() {
+  const ign = new Set(pagIgnorados()), vistos = new Set();
+  const out = [];
+  for (const p of dados.pubs) {
+    if (!p.processo_id || vistos.has(p.processo_id) || ign.has(p.id)) continue;
+    const t = semAcento(p.texto || '');
+    if (!RX_PAG.test(t) || !RX_PAG_ORDEM.test(t)) continue;
+    vistos.add(p.processo_id);
+    if ((dados.pags || []).some(g => g.processo_id === p.processo_id)) continue;
+    const m = t.match(RX_PAG); const i = Math.max(0, (m.index || 0) - 140);
+    out.push({ pub: p, trecho: (p.texto || '').slice(i, i + 320).replace(/\s+/g, ' ') });
+  }
+  return out;
+}
+function rPags() {
+  const L = $('procLista');
+  if (dados.pagSemTabela) { L.innerHTML = '<div class="vazio">Para usar esta aba, rode antes o arquivo <b>etapa17_aguardando_pagamento.sql</b> no Supabase (SQL Editor → New query → colar → Run) e atualize a página.</div>'; return; }
+  const hojeD = hoje();
+  const dias = g => Math.floor((hojeD - new Date((g.deferido_em || String(g.criado_em).slice(0, 10)) + 'T12:00:00')) / 864e5);
+  const abertos = dados.pags.filter(g => g.situacao !== 'recebido');
+  const lista = (pagMostrarRec ? dados.pags : abertos).slice().sort((a, b) => (a.situacao === 'recebido') - (b.situacao === 'recebido') || dias(b) - dias(a));
+  const total = abertos.reduce((t, g) => t + Number(g.valor_previsto || 0), 0);
+  const velhos = abertos.filter(g => dias(g) > 60).length;
+  const fmt = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—';
+  const linha = g => { const p = procPorId(g.processo_id), c = cliPorId(g.cliente_id || p?.cliente_id), d = dias(g);
+    return `<tr><td data-l="Processo">${p ? `<a href="#processo-${esc(p.id)}"><b>${esc(numProc(p))}</b></a>${p.titulo ? `<div class="meta">${esc(p.titulo)}</div>` : ''}` : '<span class="meta">processo excluído</span>'}</td>
+      <td data-l="Cliente">${c ? `<a href="#cliente-${esc(c.id)}">${esc(c.nome)}</a>` : '—'}</td>
+      <td data-l="Tipo">${esc(g.tipo)}</td>
+      <td data-l="Situação"><span class="tag ${g.situacao === 'recebido' ? 'pago' : g.situacao === 'expedido' ? 'estimado' : 'pendente'}">${esc(SIT_PAG[g.situacao])}</span></td>
+      <td data-l="Valor">${g.situacao === 'recebido' && g.valor_recebido != null ? brl(g.valor_recebido) : g.valor_previsto != null ? brl(g.valor_previsto) : '—'}</td>
+      <td data-l="Deferido em">${fmt(g.deferido_em)}</td>
+      <td data-l="Aguardando há">${g.situacao === 'recebido' ? 'recebido em ' + fmt(g.recebido_em) : `<b style="color:${d > 60 ? 'var(--verm)' : d > 30 ? '#7a5a00' : 'inherit'}">${d} dia${d === 1 ? '' : 's'}</b>`}</td>
+      <td data-l=""><div class="acoes" style="flex-wrap:nowrap"><button type="button" class="min" data-pagedit="${esc(g.id)}">Editar</button>${g.situacao !== 'recebido' ? `<button type="button" class="min" style="white-space:nowrap" data-pagrec="${esc(g.id)}">✔ Recebido</button>` : ''}</div></td></tr>`; };
+  const sug = sugestoesPag();
+  L.innerHTML = `
+    <p class="meta" style="margin:4px 0 12px">Processos em que o pagamento já foi deferido e falta só o mandado de pagamento, alvará, RPV ou o levantamento. Ao marcar <b>✔ Recebido</b>, o site abre o lançamento no Financeiro já preenchido.</p>
+    <div class="cards" style="margin-bottom:14px">
+      <div class="card"><div class="n">${abertos.length}</div><div class="r">aguardando pagamento</div></div>
+      <div class="card"><div class="n v">${brl(total)}</div><div class="r">valor previsto (dos que têm valor informado)</div></div>
+      <div class="card ${velhos ? 'alerta' : ''}"><div class="n">${velhos}</div><div class="r">aguardando há mais de 60 dias — vale cobrar a expedição</div></div>
+    </div>
+    <div class="ferr"><button class="pri" type="button" id="pagNovo">+ Incluir processo</button>
+      <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="pagRec" ${pagMostrarRec ? 'checked' : ''} style="width:20px;height:20px"> Mostrar os já recebidos</label></div>
+    ${lista.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Processo</th><th>Cliente</th><th>Tipo</th><th>Situação</th><th>Valor</th><th>Deferido em</th><th>Aguardando há</th><th></th></tr></thead><tbody>${lista.map(linha).join('')}</tbody></table></div>` : '<div class="vazio">Nenhum processo aguardando pagamento. Use “+ Incluir processo” ou as sugestões abaixo.</div>'}
+    ${sug.length ? `<h3 style="margin-top:22px">Sugestões tiradas das publicações (${sug.length})</h3>
+      <p class="meta">Publicações que falam em mandado de pagamento, alvará, RPV ou levantamento, de processos que ainda não estão na lista. Confira o texto antes de incluir.</p>
+      ${sug.slice(0, 30).map(x => { const p = procPorId(x.pub.processo_id); return `<div class="pub" style="padding:10px 14px;margin:8px 0;border:1px solid var(--linha);border-radius:10px">
+        <div><b>${esc(p ? numProc(p) : x.pub.numero_mascara || '')}</b> · ${esc(cliPorId(p?.cliente_id)?.nome || '')} <span class="meta">· ${fmt(x.pub.data_disponibilizacao)}</span></div>
+        <div class="meta" style="margin:6px 0">…${esc(x.trecho)}…</div>
+        <div class="acoes"><button type="button" class="min pri" data-pagsug="${esc(x.pub.id)}">Incluir na lista</button><button type="button" class="min" data-pagign="${esc(x.pub.id)}">Não é o caso</button></div></div>`; }).join('')}` : ''}`;
+}
+$('procLista').addEventListener('click', async e => {
+  if (procTipo !== 'pagamento') return;
+  const t = e.target;
+  if (t.id === 'pagNovo') return abrirPag(null);
+  const ed = t.closest('[data-pagedit]'); if (ed) return abrirPag(dados.pags.find(g => g.id === ed.dataset.pagedit));
+  const rc = t.closest('[data-pagrec]'); if (rc) return receberPag(dados.pags.find(g => g.id === rc.dataset.pagrec));
+  const sg = t.closest('[data-pagsug]'); if (sg) { const pub = dados.pubs.find(x => x.id === sg.dataset.pagsug), p = procPorId(pub.processo_id);
+    return abrirPag(null, { processo_id: p.id, cliente_id: p.cliente_id, deferido_em: String(pub.data_disponibilizacao).slice(0, 10), tipo: /alvara/.test(semAcento(pub.texto)) ? 'Alvará' : /rpv|pequeno valor/.test(semAcento(pub.texto)) ? 'RPV' : 'Mandado de pagamento' }); }
+  const ig = t.closest('[data-pagign]'); if (ig) { const l = pagIgnorados(); l.push(ig.dataset.pagign); try { localStorage.setItem('vy-pag-ignorar', JSON.stringify(l)); } catch {} rPags(); }
+});
+$('procLista').addEventListener('change', e => { if (e.target.id === 'pagRec') { pagMostrarRec = e.target.checked; rPags(); } });
+function abrirPag(g, base = {}) {
+  if (dados.pagSemTabela) return aviso('Rode antes o arquivo etapa17_aguardando_pagamento.sql no Supabase.', true);
+  editando.pag = g ? g.id : null;
+  const v = g || { situacao: 'aguardando', tipo: 'Mandado de pagamento', deferido_em: isoLocal(hoje()), ...base };
+  $('dPagTit').textContent = g ? 'Editar pagamento deferido' : 'Incluir processo aguardando pagamento';
+  montarForm($('pagCampos'), CAMPOS_PAG, 'g_', v);
+  $('g_cliente_id').addEventListener('change', () => { $('g_processo_id').innerHTML = opcoesProc(null, $('g_cliente_id').value || null); });
+  ligarBuscaProc($('pagBusca'), 'g_');
+  $('pagExcluir').classList.toggle('oculto', !g);
+  $('dPag').showModal();
+}
+$('fPag').addEventListener('submit', async e => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  const reg = lerForm(CAMPOS_PAG, 'g_');
+  if (!reg.processo_id) return aviso('Escolha o processo (digite o número no campo de cima).', true);
+  if (!reg.cliente_id) reg.cliente_id = procPorId(reg.processo_id)?.cliente_id || null;
+  if (reg.situacao === 'recebido' && !reg.recebido_em) reg.recebido_em = isoLocal(hoje());
+  if (reg.situacao === 'expedido' && !reg.expedido_em) reg.expedido_em = isoLocal(hoje());
+  const { error } = await (editando.pag ? sb.from('pagamentos_judiciais').update(reg).eq('id', editando.pag) : sb.from('pagamentos_judiciais').insert(reg));
+  if (error) return falhou(error);
+  $('dPag').close(); aviso('Salvo.'); await carregarTudo(); rota();
+});
+$('pagExcluir').addEventListener('click', async e => {
+  if (!confirmar2(e.target, 'Clique de novo para excluir')) return;
+  const { error } = await sb.from('pagamentos_judiciais').delete().eq('id', editando.pag); if (error) return falhou(error);
+  $('dPag').close(); aviso('Excluído da lista.'); await carregarTudo(); rota();
+});
+async function receberPag(g) {
+  const hojeI = isoLocal(hoje());
+  const { error } = await sb.from('pagamentos_judiciais').update({ situacao: 'recebido', recebido_em: hojeI, valor_recebido: g.valor_recebido ?? g.valor_previsto }).eq('id', g.id);
+  if (error) return falhou(error);
+  await carregarTudo(); rota();
+  const p = procPorId(g.processo_id);
+  aviso('Marcado como recebido. Confira e salve o lançamento no Financeiro.');
+  abrirLanc(null, { tipo: 'receita', categoria: 'Honorários de êxito', cliente_id: g.cliente_id || p?.cliente_id, processo_id: g.processo_id,
+    descricao: `${g.tipo} — ${p ? numProc(p) : ''}`, valor: g.valor_previsto, vencimento: hojeI, pago_em: hojeI,
+    observacoes: `Recebido via ${g.tipo}${g.valor_previsto != null ? ' (valor total previsto: ' + brl(g.valor_previsto) + ')' : ''}. Se parte do valor é do cliente, ajuste o Valor para a parte do escritório.` });
+}
+
 // ===== Busca pelo número do processo (financeiro e contratos) =====
 function fichaProc(p) {
   const c = cliPorId(p.cliente_id), d = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
@@ -2946,8 +3076,13 @@ function listaAgenda(l) {
 async function gChamar(acao, dadosReq = {}) {
   const c = gCfg(); if (!c) throw new Error('Google Agenda não conectado.');
   let r;
-  if (acao === 'listar') r = await fetch(`${c.url}?${new URLSearchParams({ acao, token: c.token, ...dadosReq })}`);
-  else r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token: c.token, ...dadosReq }) });
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+  try {
+    if (acao === 'listar' || acao === 'teste') r = await fetch(`${c.url}?${new URLSearchParams({ acao, token: c.token, ...dadosReq })}`, { signal: ctl.signal });
+    else r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao, token: c.token, ...dadosReq }), signal: ctl.signal });
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'O Google demorou demais para responder. Tente de novo em 1 minuto.' : 'Não consegui falar com a ponte do Google. Confira: "Quem pode acessar" = Qualquer pessoa, e o endereço terminando em /exec.');
+  } finally { clearTimeout(tm); }
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { throw new Error('A ponte do Google não respondeu direito. Confira se foi implantada como "App da Web" com acesso "Qualquer pessoa".'); }
   if (j.erro) throw new Error(j.erro === 'token' ? 'Código de segurança da ponte não confere. Copie o código de novo no Apps Script e reimplante.' : j.erro);
   return j;
@@ -3031,24 +3166,30 @@ async function salvarCfg(chave, valor) {
 function abrirGcal() {
   if (dados.cfgSemTabela) return aviso('Rode antes o arquivo etapa16_agenda_google.sql no Supabase.', true);
   const c = gCfg() || {};
-  if (!c.token) c.token = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+  if (!c.token) { c.token = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join(''); salvarCfg('google_agenda', { url: '', token: c.token }).catch(() => {}); }
   $('gcCodigo').value = CODIGO_PONTE(c.token); $('gcUrl').value = c.url || ''; $('gcCodigo').dataset.token = c.token;
   $('gcStatus').innerHTML = gConectado() ? '<span class="tag pago">Conectado</span>' : '<span class="tag pendente">Ainda não conectado</span>';
-  $('gcDesligar').classList.toggle('oculto', !gConectado()); $('dGcal').showModal();
+  $('gcRes').innerHTML = ''; $('gcDesligar').classList.toggle('oculto', !gConectado()); $('dGcal').showModal();
 }
 $('gcCopiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('gcCodigo').value); aviso('Código copiado. Cole no Apps Script.'); } catch { $('gcCodigo').select(); } });
 $('gcSalvar').addEventListener('click', async () => {
-  const url = $('gcUrl').value.trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)) return aviso('Cole o endereço do App da Web (começa com https://script.google.com/macros/s/ e termina com /exec).', true);
+  const res = (h) => { $('gcStatus').innerHTML = h; $('gcRes').innerHTML = h; };
+  const bruto = $('gcUrl').value.trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
+  let url = bruto.replace(/\/exec$/, '');
+  if (/\/dev$/.test(bruto)) return res('<span class="tag atrasado">Endereço de teste</span> Esse endereço termina em /dev. Use o da implantação (Implantar → Gerenciar implantações), que termina em /exec.');
+  url += '/exec'; $('gcUrl').value = url;
+  if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/.test(url)) return res('<span class="tag atrasado">Endereço inválido</span> Cole o URL do app da Web (começa com https://script.google.com/macros/s/ e termina com /exec).');
+  const bt = $('gcSalvar'); bt.disabled = true; bt.textContent = 'Testando...';
   const ant = gCfg();
   try {
     dados.cfg = dados.cfg || {}; dados.cfg.google_agenda = { url, token: $('gcCodigo').dataset.token };
-    $('gcStatus').textContent = 'Testando a conexão...';
+    res('Testando a conexão com o Google... (pode levar alguns segundos)');
     const r = await gChamar('teste');
     await salvarCfg('google_agenda', dados.cfg.google_agenda);
-    $('gcStatus').innerHTML = `<span class="tag pago">Conectado</span> à agenda “${esc(r.agenda)}”.`; gCache.clear(); $('gcDesligar').classList.remove('oculto');
+    res(`<span class="tag pago">Conectado</span> à agenda “${esc(r.agenda)}”. Pode fechar esta janela.`); gCache.clear(); $('gcDesligar').classList.remove('oculto');
     aviso('Google Agenda conectado.'); if (location.hash === '#agenda') rAgenda();
-  } catch (e) { dados.cfg.google_agenda = ant; $('gcStatus').innerHTML = `<span class="tag atrasado">Não conectou</span> ${esc(e.message)}`; }
+  } catch (e) { dados.cfg.google_agenda = ant; res(`<span class="tag atrasado">Não conectou</span> ${esc(e.message)}`); }
+  finally { bt.disabled = false; bt.textContent = 'Salvar e testar'; }
 });
 $('gcDesligar').addEventListener('click', async e => {
   if (!confirmar2(e.target, 'Clique de novo para desconectar', 'Desconectar')) return;
