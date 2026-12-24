@@ -218,7 +218,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <a href="#financeiro">Financeiro</a>
     <a href="#controladoria">Controladoria</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-24 (etapa 18.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-24 (etapa 19)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -323,6 +323,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <div><label for="cliBusca">Buscar (nome, CPF, telefone, cidade)</label><input id="cliBusca" type="search"></div>
     <div><label for="cliSit">Situação</label><select id="cliSit"><option value="">Todas</option><option value="ativo">Ativos</option><option value="prospect">Em negociação</option><option value="encerrado">Encerrados</option></select></div>
     <div><label for="cliEt">Etiqueta</label><select id="cliEt"></select></div>
+    <button type="button" class="pri" data-lerdocs="1">📷 Cadastrar pelos documentos</button>
     <button id="cliImportar">Importar do Claude</button>
     <button class="min" id="cliEtiq">Etiquetas</button>
     <button class="pri" id="cliNovo">Novo cliente</button>
@@ -724,7 +725,7 @@ dialog .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   <input type="file" id="ldArq" multiple accept="image/*,.pdf,application/pdf">
   <div class="chk" id="ldGuardarBox" style="margin-top:10px"><input type="checkbox" id="ldGuardar"><label for="ldGuardar">Guardar também os arquivos na aba Documentos do cliente (pasta “Documentos pessoais”)</label></div>
   <p class="meta" style="margin:10px 0 0">Dica: foto reta, com boa luz, sem reflexo e com o documento ocupando a tela toda. PDF digital (gerado no computador) é lido com mais precisão.</p>
-  <p id="ldStatus" style="font-weight:600;margin:10px 0 0"></p><div id="ldTexto"></div>
+  <p id="ldStatus" style="font-weight:600;margin:10px 0 0"></p><div id="ldRes"></div><div id="ldTexto"></div>
   <div class="rodape"><span></span><div><button value="cancel" formnovalidate>Fechar</button><button type="button" class="pri" id="ldIr">Ler e preencher</button></div></div>
 </form></dialog>
 <dialog id="dImp"><form method="dialog" id="fImp">
@@ -787,6 +788,7 @@ let dados = { pubs: [], prazos: [], procs: [], clis: [], advs: [], lancs: [], co
 let editando = {};
 let clienteAtual = null;   // id do cliente aberto (ou 'novo')
 let importPendente = null; // dados importados aguardando aplicação
+let importOrigem = null, importAvisos = [], autoSalvarNovo = false, arqsPendentes = null;
 let cliPicker = null;
 
 function aviso(t, erro) {
@@ -2378,7 +2380,9 @@ function abrirCliente(id) {
   $('buscaCep').addEventListener('click', buscarCep);
   $('cliExcluir').addEventListener('click', excluirCliente);
   $('cliImportar2').addEventListener('click', () => abrirImport());
-  if (importPendente) { aplicarImport(importPendente); importPendente = null; }
+  if (importPendente) { aplicarImport(importPendente, importOrigem || undefined, importAvisos); importPendente = null; importOrigem = null; importAvisos = [];
+    if (autoSalvarNovo && id === 'novo') { autoSalvarNovo = false; setTimeout(() => $('fCliente').requestSubmit(), 50); } }
+  autoSalvarNovo = false;
   if (c) { rDocs(); rCliProcs(); rCliFin(); rCliAgenda(); rCliHist(); rCliAcoes(); } else $('cAbas').querySelector('[data-aba=acoes]').textContent = 'Ações cabíveis';
 }
 const etPorNomeExato = n => dados.ets.find(e => e.nome.trim().toUpperCase() === n);
@@ -2437,7 +2441,9 @@ $('fCliente').addEventListener('submit', async e => {
   if (!novo && !error && !data?.length) { await carregarTudo(); abrirCliente(clienteAtual); return aviso('Outra pessoa alterou esta ficha enquanto você editava. Ela foi recarregada: refaça a sua alteração.', true); }
   if (error) return falhou(error.code === '23505' ? 'Já existe um cliente com esse CPF.' : error);
   if (data?.[0]) await salvarEts('cliente_etiquetas', 'cliente_id', data[0].id, cliPicker.valor(), etsDe('c', 'cliente_id', data[0].id));
-  aviso('Cadastro salvo.'); await carregarTudo();
+  let extra = '';
+  if (novo && data?.[0] && arqsPendentes) { const av = await guardarDocsCliente(data[0].id, arqsPendentes); arqsPendentes = null; extra = av.length ? ' Atenção: ' + av.join(' ') : ' Documentos guardados na aba Documentos.'; }
+  aviso((novo ? 'Cliente cadastrado.' : 'Cadastro salvo.') + extra); await carregarTudo();
   if (novo && data?.[0]) location.hash = 'cliente-' + data[0].id; else abrirCliente(clienteAtual);
 });
 async function excluirCliente(e) {
@@ -4286,9 +4292,52 @@ async function lerArquivo(f, prog) {
   if (/^text\//.test(f.type) || /\.txt$/i.test(f.name)) return f.text();
   throw new Error(`${f.name}: formato não suportado (use foto JPG/PNG ou PDF).`);
 }
+const textosHtml = textos => textos.map(([n, t]) => `<details><summary>Texto lido em ${esc(n)}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto">${esc(t.trim() || '(nada legível)')}</pre></details>`).join('');
+async function guardarDocsCliente(cid, arqs) {
+  const avisos = [];
+  for (const f of arqs) { const limpo = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]/g, '').replace(/\s+/g, '_'); const caminho = `${cid}/${Date.now()}-${limpo}`;
+    try { const up = await sb.storage.from('documentos').upload(caminho, f, { contentType: f.type || 'application/octet-stream' }); if (up.error) { avisos.push(`${f.name}: não foi guardado (${up.error.message}).`); continue; }
+    await sb.from('documentos_clientes').insert({ cliente_id: cid, tipo: /procura/i.test(f.name) ? 'Procuração' : /comprov|resid|conta|light|enel|agua|água/i.test(f.name) ? 'Comprovante de residência' : /cnh|habilit/i.test(f.name) ? 'CNH' : /rg|identidade/i.test(f.name) ? 'RG' : 'Outro', nome: f.name, caminho, tamanho: f.size, pasta: 'Documentos pessoais' }); } catch (e) { avisos.push(`${f.name}: não foi guardado (${e.message || e}).`); } }
+  return avisos;
+}
+function mostrarAchado(tudo, avisos, arqs) {
+  const st = t => $('ldStatus').textContent = t;
+  if (!Object.keys(tudo).length) { st('Não consegui reconhecer dados nesses arquivos. Tente uma foto mais nítida, reta e com boa luz, ou um PDF digital.'); return; }
+  const cpf = so(tudo.cpf || ''), nomeN = semAcento(tudo.nome || '').toLowerCase().trim();
+  const porCpf = cpf.length === 11 ? dados.clis.find(c => so(c.cpf) === cpf) : null;
+  const porNome = !porCpf && nomeN ? dados.clis.find(c => semAcento(c.nome || '').toLowerCase().trim() === nomeN) : null;
+  const toks = nomeN.split(/\s+/).filter(t => t.length > 2);
+  const parecidos = !porCpf && !porNome && toks.length >= 2 ? dados.clis.filter(c => { const n = semAcento(c.nome || '').toLowerCase(); return toks.filter(t => n.includes(t)).length >= Math.min(3, toks.length) && (toks[0] && n.startsWith(toks[0])); }).slice(0, 5) : [];
+  const achado = porCpf || porNome;
+  const lidos = LISTA_CAMPOS.filter(f => tudo[f[0]] != null && tudo[f[0]] !== false && tudo[f[0]] !== '').map(f => [f[1], f[2] === 'date' ? fmt(tudo[f[0]]) : tudo[f[0]] === true ? 'sim' : tudo[f[0]]]);
+  const tabela = `<div style="max-height:220px;overflow:auto;border:1px solid var(--linha);border-radius:10px;margin:8px 0"><table style="width:100%;font-size:14px">${lidos.map(([r, v]) => `<tr><td class="meta" style="padding:4px 8px;white-space:nowrap">${esc(r)}</td><td style="padding:4px 8px"><b>${esc(v)}</b></td></tr>`).join('')}</table></div>`;
+  st('');
+  let h = `<div style="background:var(--bege);border-left:4px solid var(--ouro);border-radius:10px;padding:12px 14px;margin-top:10px">`;
+  if (achado) h += `<b>✅ Este cliente já está cadastrado:</b> ${esc(achado.nome)}${achado.cpf ? ' · CPF ' + esc(cpfFmt(achado.cpf)) : ''}${porNome ? ' <span class="meta">(encontrado pelo nome — confira se é a mesma pessoa)</span>' : ''}.
+      <p class="meta" style="margin:6px 0">Posso abrir a ficha e preencher só os campos que estão vazios; o que estiver diferente aparece para você decidir.</p>${tabela}
+      <div class="acoes"><button type="button" class="pri" id="ldAbrirExiste">Abrir e completar o cadastro</button><button value="cancel" formnovalidate>Fechar</button></div>`;
+  else if (!tudo.nome) h += `<b>Não consegui ler o nome do cliente</b> nesses documentos${cpf ? ` (CPF ${esc(cpfFmt(cpf))} não está cadastrado)` : ''}.${tabela}
+      <div class="acoes"><button type="button" class="pri" id="ldNovaManual">Abrir uma ficha nova com esses dados</button></div>`;
+  else h += `<b>🆕 Cliente não encontrado no sistema.</b> Quer cadastrar <b>${esc(tudo.nome)}</b>${cpf ? ` (CPF ${esc(cpfFmt(cpf))})` : ''} agora com os dados abaixo?${tabela}
+      ${parecidos.length ? `<p class="meta" style="margin:6px 0">Atenção, há nomes parecidos: ${parecidos.map(c => `<a href="#cliente-${esc(c.id)}" data-ldfecha="1">${esc(c.nome)}</a>`).join(', ')}. Se for um deles, abra o cadastro dele.</p>` : ''}
+      <div class="acoes"><button type="button" class="pri" id="ldCadastrar">Sim, cadastrar</button><button type="button" id="ldNovaManual">Abrir a ficha para eu conferir antes</button><button value="cancel" formnovalidate>Não</button></div>`;
+  h += (avisos.length ? `<ul class="meta" style="margin:8px 0 0;padding-left:20px">${avisos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') + '</div>';
+  $('ldRes').innerHTML = h;
+  const guardar = () => $('ldGuardar').checked ? arqs : null;
+  const ir = (destino, auto, origem) => { importPendente = tudo; importOrigem = origem; importAvisos = avisos; autoSalvarNovo = auto; $('dLerDocs').close(); if (location.hash === destino) rota(); else location.hash = destino; };
+  $('ldRes').querySelector('#ldAbrirExiste')?.addEventListener('click', async () => {
+    const arq = guardar(); ir('#cliente-' + achado.id, false, 'Dados lidos dos documentos');
+    if (arq) { const av = await guardarDocsCliente(achado.id, arq); aviso(av.length ? av.join(' ') : 'Documentos guardados na aba Documentos do cliente.', !!av.length); if (clienteAtual === achado.id) rDocs(); }
+  });
+  $('ldRes').querySelector('#ldCadastrar')?.addEventListener('click', () => { arqsPendentes = guardar(); ir('#cliente-novo', true, 'Cliente cadastrado com os dados dos documentos'); });
+  $('ldRes').querySelector('#ldNovaManual')?.addEventListener('click', () => { arqsPendentes = guardar(); ir('#cliente-novo', false, 'Dados lidos dos documentos'); });
+  $('ldRes').querySelectorAll('[data-ldfecha]').forEach(a => a.addEventListener('click', () => $('dLerDocs').close()));
+}
 function abrirLerDocs() {
-  $('ldArq').value = ''; $('ldStatus').textContent = ''; $('ldTexto').innerHTML = ''; $('ldIr').disabled = false;
-  const existe = clienteAtual && clienteAtual !== 'novo'; $('ldGuardarBox').classList.toggle('oculto', !existe); $('ldGuardar').checked = existe;
+  $('ldArq').value = ''; $('ldStatus').textContent = ''; $('ldTexto').innerHTML = ''; $('ldRes').innerHTML = ''; $('ldIr').disabled = false;
+  const naFicha = !$('v-cliente').classList.contains('oculto') && clienteAtual;
+  const existe = naFicha && clienteAtual !== 'novo'; $('ldGuardarBox').classList.toggle('oculto', naFicha && !existe); $('ldGuardar').checked = !naFicha || existe;
+  $('ldIr').textContent = naFicha ? 'Ler e preencher' : 'Ler e procurar o cliente';
   $('dLerDocs').showModal();
 }
 async function cepCompletar(d) {
@@ -4310,13 +4359,10 @@ $('ldIr').addEventListener('click', async () => {
     }
     await cepCompletar(tudo);
     for (const k of Object.keys(tudo)) if (tudo[k] === undefined) delete tudo[k];
-    if ($('ldGuardar').checked && clienteAtual && clienteAtual !== 'novo') {
-      st('Guardando os arquivos na aba Documentos...');
-      for (const f of arqs) { const limpo = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]/g, '').replace(/\s+/g, '_'); const caminho = `${clienteAtual}/${Date.now()}-${limpo}`;
-        const up = await sb.storage.from('documentos').upload(caminho, f, { contentType: f.type || 'application/octet-stream' }); if (up.error) { avisos.push(`${f.name}: não foi guardado (${up.error.message}).`); continue; }
-        await sb.from('documentos_clientes').insert({ cliente_id: clienteAtual, tipo: /procura/i.test(f.name) ? 'Procuração' : /comprov|resid|conta|light|enel|agua|água/i.test(f.name) ? 'Comprovante de residência' : /cnh|habilit/i.test(f.name) ? 'CNH' : /rg|identidade/i.test(f.name) ? 'RG' : 'Outro', nome: f.name, caminho, tamanho: f.size, pasta: 'Documentos pessoais' }); }
-    }
-    $('ldTexto').innerHTML = textos.map(([n, t]) => `<details><summary>Texto lido em ${esc(n)}</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto">${esc(t.trim() || '(nada legível)')}</pre></details>`).join('');
+    const naFicha = !$('v-cliente').classList.contains('oculto') && clienteAtual;
+    if (!naFicha) { $('ldTexto').innerHTML = textosHtml(textos); return mostrarAchado(tudo, avisos, arqs); }
+    if ($('ldGuardar').checked && clienteAtual && clienteAtual !== 'novo') { st('Guardando os arquivos na aba Documentos...'); avisos.push(...await guardarDocsCliente(clienteAtual, arqs)); }
+    $('ldTexto').innerHTML = textosHtml(textos);
     if (!Object.keys(tudo).length) { st('Não consegui reconhecer dados. Tente uma foto mais nítida, reta e com boa luz, ou use “Completar com dados do Claude”.'); return; }
     $('dLerDocs').close(); abas($('cAbas'), 'cadastro');
     aplicarImport(tudo, 'Dados lidos dos documentos', avisos);
