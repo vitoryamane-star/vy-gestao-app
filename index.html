@@ -216,8 +216,9 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <a href="#atendimentos">Atendimentos</a><a href="#clientes">Clientes</a><a href="#processos">Processos</a><a href="#acoes">Ações cabíveis</a>
     <span class="grp">Gestão</span>
     <a href="#financeiro">Financeiro</a>
+    <a href="#controladoria">Controladoria</a>
   </nav>
-  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-22 (etapa 17)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
+  <div class="quem"><span id="quem"></span><small style="display:block;opacity:.6;font-size:11px">versão 2026-12-24 (etapa 18.1)</small><div><button id="backup" class="min" title="Baixa um arquivo com todos os dados">Backup</button><button id="sair" class="min">Sair</button></div></div>
 </aside>
 <div id="veu"></div>
 
@@ -225,6 +226,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
 <section id="v-painel" class="vista">
   <h1>Painel</h1><p id="pSub"></p>
   <div id="pSaude"></div>
+  <div id="pMeta"></div>
   <div class="cards" id="pCards"></div>
   <h2 class="sec">Próximos prazos</h2><div id="pPrazos" class="lista"></div>
   <h2 class="sec">Agenda dos próximos 7 dias</h2><div id="pAgenda"></div>
@@ -386,6 +388,30 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--bege)}
     <button class="pri" id="acNova">Nova ação</button>
   </div>
   <div id="acLista"></div>
+</section>
+
+<section id="v-controladoria" class="vista">
+  <h1>Controladoria</h1><p>Meta de honorários do mês, quanto falta e como estão as entradas. É uma noção para planejar, feita com os dados cadastrados aqui.</p>
+  <div class="abas" id="ctAbas"><button data-ct="meta" class="ativo">🎯 Meta do mês</button><button data-ct="geral">📊 Mês a mês</button></div>
+  <div class="ferr">
+    <div><label for="ctMes">Mês</label><input id="ctMes" type="month"></div>
+    <div><label for="ctMeta">Meta deste mês (R$)</label><input id="ctMeta" type="number" min="0" step="100" inputmode="decimal"></div>
+    <div><label for="ctPct">Honorários de êxito (%)</label><input id="ctPct" type="number" min="1" max="100" step="1"></div>
+  </div>
+  <style>#ctCards .n,#mtCards .n{font-size:26px;word-break:break-word}.mtbar{height:30px;border-radius:15px;background:#ebe8dd;overflow:hidden;display:flex;margin:6px 0 4px}.mtbar div{height:100%}</style>
+  <div id="ctVMeta">
+    <div id="mtTopo"></div>
+    <div class="cards" id="mtCards"></div>
+    <div id="mtMsg"></div>
+    <h3 style="margin-top:22px">⏳ Ainda pode entrar</h3><div id="mtPend"></div>
+    <h3 style="margin-top:22px">✅ Recebido neste mês</h3><div id="mtRec"></div>
+  </div>
+  <div id="ctVGeral" class="oculto">
+    <div class="cards" id="ctCards"></div>
+    <div id="ctMeta2"></div>
+    <h3 style="margin-top:22px">Mês a mês</h3>
+    <div id="ctTabela"></div>
+  </div>
 </section>
 
 <section id="v-financeiro" class="vista">
@@ -961,11 +987,11 @@ function rota() {
   if (h.startsWith('cliente-')) { v = 'cliente'; abrirCliente(h.slice(8)); }
   else if (h.startsWith('processo-')) { v = 'processo'; procAtual = h.slice(9); }
   else if (h.startsWith('parados-')) { v = 'processos'; procTipo = 'judicial'; $('procParF').value = h.slice(8); $('procSitF').value = 'ativo'; $('procAbas').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x.dataset.tipo === 'judicial')); }
-  else if (['painel', 'agenda', 'tarefas', 'atendimentos', 'publicacoes', 'prazos', 'processos', 'clientes', 'financeiro', 'movimentacoes', 'acoes'].includes(h)) v = h;
+  else if (['painel', 'agenda', 'tarefas', 'atendimentos', 'publicacoes', 'prazos', 'processos', 'clientes', 'financeiro', 'movimentacoes', 'acoes', 'controladoria'].includes(h)) v = h;
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('oculto', s.id !== 'v-' + v));
   const menu = v === 'cliente' ? 'clientes' : v === 'processo' ? 'processos' : v;
   document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + menu));
-  ({ painel: rPainel, agenda: rAgenda, tarefas: rTarefas, atendimentos: rAtends, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, acoes: rAcoes, clientes: rClis, financeiro: rFin, movimentacoes: rMovs, processo: rProcesso, cliente: () => {} })[v]();
+  ({ painel: rPainel, agenda: rAgenda, tarefas: rTarefas, atendimentos: rAtends, publicacoes: rPubs, prazos: rPrazos, processos: rProcs, acoes: rAcoes, clientes: rClis, financeiro: rFin, controladoria: rCtrl, movimentacoes: rMovs, processo: rProcesso, cliente: () => {} })[v]();
   window.scrollTo(0, 0); document.body.classList.remove('menu-aberto');
 }
 addEventListener('hashchange', () => { if (!$('app').classList.contains('oculto')) rota(); });
@@ -1014,6 +1040,7 @@ function rPainel() {
     ...[30, 60, 90].map(d => { const n = parados(d).length; return ['#parados-' + d, n, `processos ativos sem movimentação há mais de ${d} dias`, d === 90 && n > 0]; }),
     ['#movimentacoes', dados.andams.filter(m => diasDesde(m.data_hora) <= 1).length, 'andamentos novos (hoje e ontem)', false],
   ].map(([h, n, r, a, v]) => `<a class="card ${a ? 'alerta' : ''}" href="${h}"><div class="n ${v ? 'v' : ''}">${esc(n)}</div><div class="r">${esc(r)}</div></a>`).join('');
+  $('pMeta').innerHTML = painelMeta();
   $('pPrazos').innerHTML = abertos.slice(0, 8).map(linhaPrazo).join('') || '<div class="vazio">Nenhum prazo em aberto.</div>';
   $('pFin').innerHTML = tabelaLancs([...atras, ...prox]) || '<div class="vazio">Nada em atraso nem vencendo nos próximos dias.</div>';
   $('pPubs').innerHTML = dados.pubs.slice(0, 5).map(cartaoPub).join('') || '<div class="vazio">Nenhuma publicação ainda.</div>';
@@ -2799,6 +2826,150 @@ async function receberPag(g) {
     observacoes: `Recebido via ${g.tipo}${g.valor_previsto != null ? ' (valor total previsto: ' + brl(g.valor_previsto) + ')' : ''}. Se parte do valor é do cliente, ajuste o Valor para a parte do escritório.` });
 }
 
+
+// ===== Controladoria =====
+function ctCfg() { let c = {}; try { c = JSON.parse(localStorage.getItem('vy-ctrl') || '{}'); } catch {} return { meta: c.meta ?? 30000, pct: c.pct ?? 30 }; }
+let ctAba = 'meta';
+function metasSalvas() { let l = {}; try { l = JSON.parse(localStorage.getItem('vy-metas') || '{}'); } catch {} return { ...l, ...((dados.cfg || {}).metas || {}) }; }
+function metaDo(ym) { const ms = metasSalvas(); return ms[ym] != null ? Number(ms[ym]) : ctCfg().meta; }
+async function salvarMeta(ym, v) {
+  const ms = metasSalvas(); ms[ym] = v;
+  try { localStorage.setItem('vy-metas', JSON.stringify(ms)); } catch {}
+  if (!dados.cfgSemTabela) { try { await salvarCfg('metas', ms); } catch {} }
+}
+function situacaoMeta(ym = hojeMes()) {
+  const rec = dados.lancs.filter(x => x.tipo === 'receita');
+  const val = x => Number(x.pago_em ? (x.valor_pago ?? x.valor) : x.valor) || 0;
+  const recebidos = rec.filter(x => String(x.pago_em || '').slice(0, 7) === ym).sort((a, b) => String(b.pago_em).localeCompare(String(a.pago_em)));
+  const doMes = rec.filter(x => !x.pago_em && String(x.vencimento || '').slice(0, 7) === ym);
+  const atrasados = ym === hojeMes() ? rec.filter(x => !x.pago_em && String(x.vencimento || '').slice(0, 7) < ym) : [];
+  const meta = metaDo(ym), recebido = recebidos.reduce((t, x) => t + val(x), 0);
+  const aEntrar = doMes.reduce((t, x) => t + val(x), 0), emAtraso = atrasados.reduce((t, x) => t + val(x), 0);
+  const [a, b] = ym.split('-').map(Number), ultimo = new Date(a, b, 0), hj = hoje();
+  const ini = ym === hojeMes() ? hj : new Date(a, b - 1, 1);
+  const feriados = new Set((dados.feriados || []).map(f => String(f.data).slice(0, 10)));
+  let uteis = 0, corridos = 0;
+  if (ym >= hojeMes()) for (let d = new Date(ini); d <= ultimo; d.setDate(d.getDate() + 1)) { corridos++; if (d.getDay() % 6 && !feriados.has(isoLocal(d))) uteis++; }
+  const decorridos = ym === hojeMes() ? hj.getDate() : (ym < hojeMes() ? ultimo.getDate() : 0);
+  const projecao = decorridos ? recebido / decorridos * ultimo.getDate() : 0;
+  return { ym, meta, recebido, recebidos, doMes, atrasados, aEntrar, emAtraso, falta: Math.max(0, meta - recebido), uteis, corridos, projecao, val, diasMes: ultimo.getDate(), decorridos };
+}
+function frasesMeta() {
+  const s = situacaoMeta();
+  if (!s.meta) return { curta: '' };
+  return { curta: s.falta ? `🎯 Meta do mês: faltam ${brl(s.falta)} (${Math.round(s.recebido / s.meta * 100)}% atingido).` : '🎯 Meta do mês atingida! 🎉' };
+}
+function barraMeta(s, alt = 30) {
+  const p1 = s.meta ? Math.min(100, s.recebido / s.meta * 100) : 0, p2 = s.meta ? Math.min(100 - p1, s.aEntrar / s.meta * 100) : 0;
+  return `<div class="mtbar" style="height:${alt}px"><div style="width:${p1}%;background:var(--verde)"></div><div style="width:${p2}%;background:repeating-linear-gradient(45deg,#c9bf96,#c9bf96 6px,#ddd5b4 6px,#ddd5b4 12px)"></div></div>`;
+}
+function painelMeta() {
+  const s = situacaoMeta(); if (!s.meta) return '';
+  return `<a href="#controladoria" style="display:block;text-decoration:none;color:inherit;background:var(--bege);border:1px solid var(--linha);border-left:4px solid var(--ouro);border-radius:12px;padding:12px 16px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>🎯 Meta de ${new Date().toLocaleDateString('pt-BR', { month: 'long' })}: ${brl(s.meta)}</b><span>${s.falta ? `faltam <b style="color:var(--verm)">${brl(s.falta)}</b> · ${s.corridos} dia(s) para acabar o mês` : '<b style="color:var(--verde)">meta atingida 🎉</b>'}</span></div>
+    ${barraMeta(s, 14)}<div class="meta">Recebido ${brl(s.recebido)} (${Math.round(s.recebido / s.meta * 100)}%) · a vencer no mês ${brl(s.aEntrar)}${s.emAtraso ? ` · em atraso ${brl(s.emAtraso)}` : ''}</div></a>`;
+}
+function rMetaV() {
+  const m = $('ctMes').value, s = situacaoMeta(m), pct = Number($('ctPct').value || 30) / 100;
+  const nome = (() => { const [a, b] = m.split('-').map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); })();
+  const perc = s.meta ? Math.round(s.recebido / s.meta * 100) : 0, fut = m > hojeMes(), pass = m < hojeMes();
+  $('mtTopo').innerHTML = `<div style="font-size:18px;margin:4px 0">${esc(nome)} — <b>${perc}% da meta</b> (${brl(s.recebido)} de ${brl(s.meta)})</div>${barraMeta(s)}
+    <div class="meta"><span style="display:inline-block;width:12px;height:12px;background:var(--verde);border-radius:3px"></span> recebido &nbsp; <span style="display:inline-block;width:12px;height:12px;background:#c9bf96;border-radius:3px"></span> a vencer neste mês</div>`;
+  const porDia = s.uteis ? s.falta / s.uteis : 0;
+  $('mtCards').innerHTML = [
+    [brl(s.meta), 'meta do mês', ''],
+    [brl(s.recebido), `recebido (${s.recebidos.length} entrada${s.recebidos.length === 1 ? '' : 's'})`, 'bom'],
+    [brl(s.falta), s.falta ? 'falta para a meta' : 'meta atingida 🎉', s.falta ? 'alerta' : 'bom'],
+    [pass ? '—' : String(s.uteis), pass ? 'mês encerrado' : `dia(s) útil(eis) até o fim do mês${s.falta && s.uteis ? ` · <b>${brl(porDia)}</b> por dia útil` : ''}`, ''],
+  ].map(([n, r, c]) => `<div class="card ${c}"><div class="n">${n}</div><div class="r">${r}</div></div>`).join('');
+  const linhas = [];
+  if (!s.falta) linhas.push(`<b>Parabéns: a meta de ${brl(s.meta)} foi atingida${s.recebido > s.meta ? `, com ${brl(s.recebido - s.meta)} a mais` : ''}.</b>`);
+  else {
+    const seTudo = Math.max(0, s.falta - s.aEntrar - s.emAtraso);
+    linhas.push(`<b>Faltam ${brl(s.falta)} para a meta.</b>`);
+    if (!pass && !fut) {
+      linhas.push(`Se entrar tudo o que vence neste mês (${brl(s.aEntrar)})${s.emAtraso ? ` e o que está em atraso (${brl(s.emAtraso)})` : ''}, ${seTudo ? `ainda faltarão <b>${brl(seTudo)}</b>` : '<b>a meta é atingida</b>'}.`);
+      if (s.decorridos) linhas.push(`No ritmo de entradas até hoje, o mês deve fechar perto de <b>${brl(s.projecao)}</b> (${s.meta ? Math.round(s.projecao / s.meta * 100) : 0}% da meta).`);
+      if (seTudo) linhas.push(`Para cobrir ${brl(seTudo)} com honorários de ${Math.round(pct * 100)}% no êxito, os processos precisam gerar cerca de <b>${brl(seTudo / pct)}</b> pagos aos clientes.`);
+      const pagsAb = (dados.pags || []).filter(g => g.situacao !== 'recebido'), prev = pagsAb.reduce((t, g) => t + Number(g.valor_previsto || 0), 0);
+      if (pagsAb.length) linhas.push(`Em <a href="#processos">💰 Aguardando pagamento</a> há ${pagsAb.length} pagamento(s) deferido(s)${prev ? ` (${brl(prev)} previstos → ~${brl(prev * pct)} de honorários)` : ''}: cobrar a expedição ajuda a fechar a meta.`);
+    } else if (pass) linhas.push('Mês encerrado.');
+  }
+  $('mtMsg').innerHTML = `<div style="background:var(--bege);border-left:4px solid var(--ouro);border-radius:10px;padding:12px 16px;margin-top:14px;line-height:1.7">${linhas.join('<br>')}</div>`;
+  const nomeL = x => esc(x.descricao || 'Receita') + (x.cliente_id && cliPorId(x.cliente_id) ? ` <span class="meta">· ${esc(cliPorId(x.cliente_id).nome)}</span>` : '');
+  const d = iso => String(iso).slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+  $('mtRec').innerHTML = s.recebidos.length ? `<div class="lista">${s.recebidos.map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha)"><span><span class="meta">${d(x.pago_em)}</span> ${nomeL(x)}</span><b style="color:var(--verde);white-space:nowrap">${brl(s.val(x))}</b></div>`).join('')}</div>` : '<div class="vazio">Nada recebido ainda neste mês.</div>';
+  const pend = [...s.atrasados.map(x => ({ x, at: true })), ...s.doMes.map(x => ({ x, at: faltam(x.vencimento) < 0 }))].sort((a, b) => String(a.x.vencimento).localeCompare(String(b.x.vencimento)));
+  $('mtPend').innerHTML = pend.length ? `<div class="lista">${pend.map(({ x, at }) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha);align-items:center"><span><span class="meta">${d(x.vencimento)}</span> ${nomeL(x)} ${at ? '<span class="tag atrasado">atrasado</span>' : ''}</span><span style="display:flex;gap:8px;align-items:center;white-space:nowrap"><b>${brl(s.val(x))}</b><button type="button" class="min" data-mtbaixa="${esc(x.id)}">✔ Recebi</button></span></div>`).join('')}</div>` : '<div class="vazio">Nenhuma receita lançada para vencer neste mês.</div>';
+}
+$('ctVMeta').addEventListener('click', e => { const b = e.target.closest('[data-mtbaixa]'); if (b) darBaixa(b.dataset.mtbaixa); });
+$('ctAbas').addEventListener('click', e => { const b = e.target.closest('[data-ct]'); if (!b) return; ctAba = b.dataset.ct; rCtrl(); });
+function rCtrl() {
+  const cfg = ctCfg();
+  if (!$('ctMes').value) $('ctMes').value = hojeMes();
+  if ($('ctPct').value === '') $('ctPct').value = cfg.pct;
+  $('ctMeta').value = metaDo($('ctMes').value);
+  $('ctAbas').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x.dataset.ct === ctAba));
+  $('ctVMeta').classList.toggle('oculto', ctAba !== 'meta'); $('ctVGeral').classList.toggle('oculto', ctAba !== 'geral');
+  if (ctAba === 'meta') return rMetaV();
+  const m = $('ctMes').value, meta = Number($('ctMeta').value || 0), pct = Number($('ctPct').value || 30) / 100;
+  const mesDe = iso => iso ? String(iso).slice(0, 7) : '';
+  const addMes = (ym, n) => { const [a, b] = ym.split('-').map(Number); const d = new Date(a, b - 1 + n, 1); return isoLocal(d).slice(0, 7); };
+  const nomeMes = ym => { const [a, b] = ym.split('-').map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', ''); return t[0].toUpperCase() + t.slice(1); };
+  const rec = dados.lancs.filter(x => x.tipo === 'receita');
+  const val = x => Number(x.pago_em ? (x.valor_pago ?? x.valor) : x.valor) || 0;
+  const linha = ym => {
+    const aj = dados.procs.filter(p => (p.tipo || 'judicial') === 'judicial' && mesDe(p.data_ajuizamento) === ym).length;
+    const recebido = rec.filter(x => mesDe(x.pago_em) === ym).reduce((t, x) => t + val(x), 0);
+    const aReceber = rec.filter(x => !x.pago_em && mesDe(x.vencimento) === ym).reduce((t, x) => t + val(x), 0);
+    return { ym, aj, recebido, aReceber };
+  };
+  const meses = []; for (let i = -6; i <= 3; i++) meses.push(linha(addMes(m, i)));
+  const atual = meses.find(x => x.ym === m), ant = meses.filter(x => x.ym < m).slice(-3);
+  const mediaAj = ant.length ? ant.reduce((t, x) => t + x.aj, 0) / ant.length : 0;
+  const mediaRec = ant.length ? ant.reduce((t, x) => t + x.recebido, 0) / ant.length : 0;
+  const exitos = rec.filter(x => x.pago_em && (/exito/.test(semAcento(x.categoria || '')) || /exito/.test(semAcento(x.descricao || ''))));
+  const mediaExito = exitos.length ? exitos.reduce((t, x) => t + val(x), 0) / exitos.length : 0;
+  const falta = Math.max(0, meta - atual.recebido - atual.aReceber), faltaSo = Math.max(0, meta - atual.recebido);
+  const pagsAb = (dados.pags || []).filter(g => g.situacao !== 'recebido');
+  const prevPags = pagsAb.reduce((t, g) => t + Number(g.valor_previsto || 0), 0);
+  const semValor = pagsAb.filter(g => g.valor_previsto == null).length;
+  const pctTxt = Math.round(pct * 100) + '%';
+  const comp = (v, md) => !md ? '' : ` <span class="meta">(${v >= md ? '▲' : '▼'} média dos 3 meses anteriores: ${md.toLocaleString('pt-BR', { maximumFractionDigits: 1 })})</span>`;
+  $('ctCards').innerHTML = [
+    [String(atual.aj), 'ações ajuizadas no mês' + comp(atual.aj, mediaAj), ''],
+    [brl(atual.recebido), 'honorários recebidos no mês' + (mediaRec ? ` <span class="meta">(média anterior ${brl(mediaRec)})</span>` : ''), 'bom'],
+    [brl(atual.aReceber), 'ainda a receber no mês (lançado)', ''],
+    [brl(falta), `falta para a meta de ${brl(meta)}, se tudo o que está a receber for pago` + (falta !== faltaSo ? ` <span class="meta">(${brl(faltaSo)} contando só o recebido)</span>` : ''), falta ? 'alerta' : 'bom'],
+  ].map(([n, r, c]) => `<div class="card ${c}"><div class="n">${n}</div><div class="r">${r}</div></div>`).join('');
+  const pr = falta / pct, qtd = mediaExito ? Math.ceil(falta / mediaExito) : 0;
+  $('ctMeta2').innerHTML = `<div style="background:var(--bege);border-left:4px solid var(--ouro);border-radius:10px;padding:12px 16px;margin-top:14px;line-height:1.6">
+    ${falta ? `<b>Para fechar a meta faltam ${brl(falta)}.</b><br>
+    — Com honorários de ${pctTxt} no êxito, os processos precisam gerar <b>${brl(pr)}</b> de proveito econômico pago aos clientes no mês.<br>
+    — ${mediaExito ? `Pela média dos êxitos já recebidos (<b>${brl(mediaExito)}</b> por êxito, ${exitos.length} registro${exitos.length > 1 ? 's' : ''}), isso equivale a <b>${qtd} êxito${qtd > 1 ? 's' : ''}</b>.` : 'Ainda não há receitas marcadas como êxito (categoria “Honorários de êxito”) para calcular a média por êxito.'}<br>`
+      : '<b>Meta atingida com o que já foi recebido e lançado. 🎉</b><br>'}
+    — Na aba <a href="#processos">Processos → 💰 Aguardando pagamento</a> há <b>${pagsAb.length}</b> pagamento(s) deferido(s)${prevPags ? `, somando ${brl(prevPags)} previstos → cerca de <b>${brl(prevPags * pct)}</b> de honorários a ${pctTxt}` : ''}${semValor ? ` (${semValor} sem valor informado)` : ''}.
+  </div>`;
+  const maxR = Math.max(1, ...meses.map(x => x.recebido + x.aReceber)), maxA = Math.max(1, ...meses.map(x => x.aj));
+  const barra = (v, mx, cor) => `<div style="height:10px;border-radius:5px;background:${cor};width:${Math.max(v ? 3 : 0, Math.round(v / mx * 100))}%"></div>`;
+  $('ctTabela').innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Ações ajuizadas</th><th>Recebido</th><th>A receber</th><th>Total</th><th>Meta</th></tr></thead><tbody>${meses.map(x => {
+    const tot = x.recebido + x.aReceber, eh = x.ym === m, fut = x.ym > hojeMes();
+    return `<tr style="${eh ? 'background:var(--bege);font-weight:600' : ''}"><td data-l="Mês">${nomeMes(x.ym)}${fut ? ' <span class="meta">(futuro)</span>' : ''}</td>
+      <td data-l="Ajuizadas">${x.aj}${barra(x.aj, maxA, 'var(--ouro)')}</td>
+      <td data-l="Recebido">${brl(x.recebido)}${barra(x.recebido, maxR, 'var(--verde)')}</td>
+      <td data-l="A receber">${brl(x.aReceber)}</td><td data-l="Total">${brl(tot)}</td>
+      <td data-l="Meta">${meta ? Math.round(tot / meta * 100) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="meta">Ações ajuizadas: processos judiciais pela data de ajuizamento (agravos cadastrados como processo também contam). Recebido: receitas pela data em que foram pagas. A receber: receitas em aberto pelo vencimento. Êxito: receitas com categoria “Honorários de êxito” ou com “êxito” na descrição.</p>`;
+}
+$('ctMes').addEventListener('change', rCtrl);
+$('ctPct').addEventListener('change', () => { try { localStorage.setItem('vy-ctrl', JSON.stringify({ meta: ctCfg().meta, pct: Number($('ctPct').value || 30) })); } catch {} rCtrl(); });
+$('ctMeta').addEventListener('change', async () => {
+  const v = Number($('ctMeta').value || 0), ym = $('ctMes').value;
+  await salvarMeta(ym, v);
+  try { localStorage.setItem('vy-ctrl', JSON.stringify({ meta: v, pct: Number($('ctPct').value || 30) })); } catch {}
+  aviso('Meta de ' + ym.split('-').reverse().join('/') + ' salva: ' + brl(v) + '.'); rCtrl();
+});
+
 // ===== Busca pelo número do processo (financeiro e contratos) =====
 function fichaProc(p) {
   const c = cliPorId(p.cliente_id), d = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
@@ -2862,7 +3033,7 @@ $('fLanc').addEventListener('submit', async e => {
   if (!reg.descricao || reg.valor == null || !reg.vencimento) return aviso('Preencha descrição, valor e vencimento.', true);
   const { error } = await (editando.lanc ? sb.from('lancamentos').update(reg).eq('id', editando.lanc) : sb.from('lancamentos').insert(reg));
   if (error) return falhou(error);
-  $('dLanc').close(); aviso('Lançamento salvo.'); await carregarTudo(); depoisFin();
+  $('dLanc').close(); await carregarTudo(); aviso('Lançamento salvo.' + (reg.tipo === 'receita' && reg.pago_em ? ' ' + frasesMeta().curta : '')); depoisFin();
 });
 $('lancExcluir').addEventListener('click', async e => {
   if (!confirmar2(e.target, 'Clique de novo para excluir')) return;
@@ -2872,7 +3043,7 @@ $('lancExcluir').addEventListener('click', async e => {
 async function darBaixa(id) {
   const { error } = await sb.from('lancamentos').update({ pago_em: isoLocal(hoje()) }).eq('id', id);
   if (error) return falhou(error);
-  aviso('Baixa registrada com a data de hoje. Clique no lançamento para ajustar data, valor ou forma.'); await carregarTudo(); depoisFin();
+  await carregarTudo(); aviso('Baixa registrada com a data de hoje. ' + frasesMeta().curta); depoisFin();
 }
 function depoisFin() { if (location.hash.startsWith('#cliente-')) { rCliFin(); } else rota(); }
 
